@@ -9,9 +9,6 @@ dengan ambang keselamatan BMKG untuk perahu nelayan: angin lebih dari 15 knot da
 - **Halaman utama**: https://dellaslvn.github.io/LabSainsData_Kelompok11/
 - Dosen pengampu: Nana Varian Januardi, S.E., MBA · Anggota dan peran: [00-admin/anggota.md](00-admin/anggota.md)
 
-> Fokus sebelumnya, HargaPekan (harga bahan baku warung), dihentikan pada 4 Desember 2026. Isinya tetap ada di riwayat
-> git (commit `7703a99`). Alasan pergantian: [01-riset/keputusan-dan-pertanyaan.md](01-riset/keputusan-dan-pertanyaan.md).
-
 ## Papan Status
 
 | Tugas | Berkas | Penanggung jawab | Status |
