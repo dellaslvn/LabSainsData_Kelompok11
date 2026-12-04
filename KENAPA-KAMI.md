@@ -1,31 +1,35 @@
 # KENAPA-KAMI.md (final)
 
-Pertanyaan: **mengapa warung perlu HargaPekan, padahal sudah ada situs harga pangan, spreadsheet, dan aplikasi kasir?**
+Pertanyaan: **mengapa nelayan perlu MelautPekan, padahal sudah ada BMKG Maritim, aplikasi Laut Nusantara, dan
+pengalaman nelayan sendiri?**
 
 ## Alternatif yang sudah ada
-Biaya dicek 4 Desember 2026.
+Dicek 4 Desember 2026. Rincian di [01-riset/riset-kreatif.md](01-riset/riset-kreatif.md).
 
 | Alternatif | Biaya | Kelebihan | Kelemahan dan celah |
 |---|---|---|---|
-| Tetap manual: tanya pedagang, ingatan, buku catatan | Rp0 | Tidak perlu belajar alat baru | Tidak tahu apakah harga sekarang mahal dibanding biasanya; tidak ada perkiraan |
-| Situs [PIHPS Nasional](https://www.bi.go.id/hargapangan) atau aplikasi "PIHPS Nasional - Harga Pangan" | Gratis | Harga harian resmi per kab/kota, grafik fluktuasi | Hanya deskriptif: tidak menjelaskan mengapa naik, tidak memperkirakan minggu depan, tidak memberi jumlah beli |
-| Google Sheets buatan sendiri | Gratis | Fleksibel, pemilik terbiasa | Harga harus diisi manual; tidak ada model atau saran |
-| Aplikasi kasir dan stok, mis. [majoo](https://majoo.id/harga) Starter | Rp249.000 per outlet per bulan (belum PPN) | Stok dan penjualan internal | Tidak membaca harga pasar; tidak memberi waktu belanja |
+| Pengalaman dan tanda alam | Rp0 | Sudah dipercaya, tidak perlu alat | Tidak memperkirakan 7 hari ke depan; tidak menghitung solar |
+| [BMKG Maritim](https://maritim.bmkg.go.id), peringatan dini | Gratis | Resmi, mencakup seluruh perairan | Per wilayah perairan luas, bukan jadwal per kampung; tanpa rencana solar |
+| Aplikasi Laut Nusantara (KKP dan XL Axiata) | Gratis | Cuaca pada koordinat, status aman/waspada/bahaya, perkiraan bahan bakar, peta ikan | Harus dipasang dan dibuka setiap hari; tanpa riwayat dan penjelasan musim per lokasi |
 
-## Alasan HargaPekan dibuat (dengan bukti dari sistem)
-- **Diagnostik yang tidak tersedia di PIHPS** (TK2): menjelang hari besar, harga cabai di Kota Semarang rata-rata naik **+7,1% per minggu**, dibanding **−0,8%** pada minggu biasa (`sql/hasil/G1-menjelang-hari-besar.csv`). Pemilik bisa menyiapkan anggaran lebih awal.
-- **Perkiraan yang diuji jujur** (TK3): perkiraan dibandingkan dengan baseline pada data uji Jul–Nov 2026. Regresi lebih tepat untuk bawang merah (MAE Rp796 vs Rp850) dan telur (Rp510 vs Rp581); untuk bahan lain sistem memakai baseline (`model/hasil-evaluasi.md`).
-- **Saran berupa angka dengan batasan nyata** (TK3): jumlah kg per bahan, perkiraan biaya, dan anggaran aman, dengan daya simpan bahan dan stok maksimal 3 minggu (`preskriptif/saran-belanja.md`).
-- **Berjalan sendiri** (Tugas Besar): data PIHPS diperbarui otomatis tiap Senin, mutu dicek, model dievaluasi ulang, dan hasilnya tercatat di `log/pembaruan.md`.
+## Alasan MelautPekan dibuat (dengan bukti dari sistem)
+- **Satu keputusan untuk seminggu**: jadwal 7 hari dan jumlah hari solar disusun Senin pagi dan dapat dikirim ke WhatsApp
+  (`preskriptif/jadwal.py`, alur langganan di dasbor).
+- **Penjelasan yang tidak diberikan alternatif** (diagnostik): pada data 1 Jan 2020 s.d. 28 Nov 2026, hari laik pada
+  musim Barat 91,3%, sedangkan musim Timur dan Peralihan II 100%; angin adalah penyebab utama hari tidak laik
+  (`sql/hasil/G1-musim.csv`, `sql/hasil/G3-penyebab.csv`).
+- **Diuji terbuka**: semua angka bisa dihitung ulang dari query dan skrip, termasuk kapan sistem tidak lebih baik dari cara
+  sederhana (`model/hasil-evaluasi.md`, `preskriptif/uji-aturan.csv`).
+- **Berjalan sendiri**: data diperbarui otomatis tiap Senin 05.00 WIB dan tercatat di `log/pembaruan.md`.
 
-## Perubahan dari versi sebelumnya
-- **v1 (TK1)**: memilih rencana pemantau harga bahan baku karena hanya rencana ini yang punya data publik ≥ 500 baris dan ≥ 24 periode.
-- **v2 (TK2)**: menambahkan bukti diagnostik G1 dan G2; biaya alternatif dicek ulang.
-- **v3 (TK3)**: bukti dari model dan preskriptif. Ternyata aturan "stok bila harga diperkirakan naik" hanya mengubah biaya −0,31% s.d. 0,00% pada uji; klaim "menghemat lewat menimbun" **dibatalkan** dan nilai utama diganti menjadi perkiraan anggaran dan peringatan harga.
-- **Final (Tugas Besar)**: sistem diperbarui terjadwal, evaluasi ulang mingguan dengan aturan beralih ke baseline, memo keputusan, dan alur langganan di dasbor.
+## Yang ditemukan dan mengubah klaim
+- Klaim awal "membantu nelayan sepanjang tahun" **dibatalkan**. Data menunjukkan 98% hari di titik pengamatan laik untuk
+  perahu nelayan. Di luar musim Barat, aturan sederhana "siapkan solar untuk 7 hari" justru lebih tepat daripada model
+  (uji 52 minggu: total selisih 13 hari trip vs 20 hari trip, `preskriptif/uji-aturan.csv` per 4 Des 2026).
+- Nilai utama diganti menjadi **jadwal harian pada Desember–Maret**, ketika hari tidak laik benar-benar muncul.
 
 ## Kapan alternatif lebih baik
-- Pemilik hanya butuh **harga hari ini** → PIHPS gratis sudah cukup.
-- Pemilik belanja ke **pemasok tetap dengan harga kontrak** → harga pasar tradisional tidak relevan.
-- Masalah utamanya **pencatatan stok dan penjualan** → aplikasi kasir lebih tepat.
-- Warung yang hanya memakai **bawang putih dan minyak goreng** → harga keduanya hampir tidak bergerak (±1,6% dan ±0,6% per minggu); tidak perlu sistem.
+- Nelayan yang sudah membuka **Laut Nusantara** setiap pagi → manfaat tambahan MelautPekan kecil.
+- Ada **peringatan dini BMKG** untuk perairan utara Jawa Tengah → ikuti BMKG, bukan dasbor ini.
+- **Juni–November** → hampir semua hari laik; tidak perlu sistem untuk memutuskan.
+- Kapal di atas perahu kecil (tongkang, kapal besar) → ambangnya berbeda; dasbor ini tidak berlaku.

@@ -23,4 +23,20 @@ Dicek  :
 - AI menemukan aturan preskriptif tidak menghemat biaya; klaim di KENAPA-KAMI diubah sesuai hasil uji.
 Perlu dicek anggota lain: tafsiran G1–G3, angka di memo terhadap dasbor, dan tanggal libur 2026 terhadap PDF SKB resmi.
 
+## 4 Des 2026, Della
+Perintah: "Ubah semua, jangan pakai ide HargaPekan; beri saran lain dulu." Lalu: "Ubah semua susunan dan isi GitHub menjadi dashboard untuk MelautPekan, rapi, mudah, dan enak dibaca."
+Hasil  :
+- AI mengusulkan beberapa ide pengganti; kelompok memilih MelautPekan (jadwal melaut nelayan perahu kecil di Kota Semarang).
+- Seluruh isi HargaPekan dihapus dari cabang `melautpekan` (tetap ada di riwayat git, commit `7703a99`).
+- Pipeline baru: `etl/ambil.py` (Open-Meteo Marine ERA5-Ocean, Historical Weather ERA5, Forecast), skema DuckDB, pembersihan, cek mutu, D1–D5, G1–G3, model hari laik mingguan (persistensi, klimatologi, regresi; dipilih pada validasi), jadwal melaut dan uji aturan solar, pembaruan Senin 05.00 WIB, dasbor enam menu dengan alur langganan, memo/laporan/slide PDF.
+- Ambang keputusan dari BMKG (perahu nelayan: angin > 15 knot, gelombang > 1,25 m); harga solar subsidi Rp6.800/liter dicek pada berita 1 Des 2026.
+- Data diambil lewat GitHub Actions karena sesi AI tidak dapat mengakses Open-Meteo langsung: 2.524 hari (1 Jan 2020 s.d. 28 Nov 2026).
+Dicek  :
+- Pipeline diuji dulu dengan data buatan di folder sementara (tidak di-commit), lalu dijalankan dengan data asli di Actions.
+- AI menemukan galat pada G2 (presedensi operator `//` dan pembulatan CAST membuat arah "Barat Laut" muncul dua kali) dan memperbaikinya dengan `floor(...)`.
+- AI menemukan 98% hari laik, sehingga model hampir tidak lebih baik dari "siapkan solar 7 hari" di luar musim Barat; klaim di KENAPA-KAMI diubah sesuai hasil uji.
+- Riset kreatif menemukan aplikasi Laut Nusantara (KKP dan XL Axiata) yang sudah memberi status aman/waspada/bahaya; dicatat sebagai pesaing terdekat.
+- Dasbor diuji dengan Playwright (1280 px dan 390 px), tanpa galat JavaScript; alur langganan selesai sampai kuitansi.
+Perlu dicek anggota lain: cocokkan status beberapa hari musim Barat dengan pengalaman nelayan Tambak Lorok; tinjau harga paket langganan; isi `waNumber` dan tujuan pembayaran di `dasbor/config.js`.
+
 Tambahkan entri baru setiap AI dipakai lagi.

@@ -1,32 +1,57 @@
 # Hasil Evaluasi Model
 
-Skrip: [`model/latih.py`](latih.py). Hasil lengkap: [`evaluasi.csv`](evaluasi.csv), evaluasi ulang mingguan: [`evaluasi-ulang.csv`](evaluasi-ulang.csv).
+Dibuat otomatis oleh `model/latih.py` pada 2026-12-04 15:13 WIB.
 
-## Pengaturan
-- **Target**: harga rata-rata mingguan (Rp/kg) tiap bahan; horizon 1 = minggu Senin keputusan, horizon 2 = minggu berikutnya.
-- **Pembagian menurut waktu (tidak diacak)**: latih = minggu target s.d. **31 Des 2025**; validasi = **1 Jan–30 Jun 2026** (memilih model per bahan); uji = **1 Jul 2026–30 Nov 2026** (22 minggu, tidak dipakai melatih maupun memilih).
-- **Baseline**: "sama dengan minggu lalu" (harga rata-rata minggu dasar).
-- **Model**: regresi linear (ridge kecil) pada log-perubahan harga dengan fitur momentum 1 dan 2 minggu, selisih terhadap rata-rata 8 minggu, minggu target menjelang hari besar (kalender SKB), dan curah hujan 14 hari (ERA5).
-- **Metrik**: MAE dalam Rp/kg dan MAPE.
+**Target**: jumlah hari laik melaut (0-7) untuk perahu nelayan dalam satu minggu Senin-Minggu, di perairan depan
+Tambak Lorok, Kota Semarang. "Laik" berarti angin maksimum harian <= 15 knot dan gelombang maksimum harian <= 1,25 m
+(ambang risiko BMKG untuk perahu nelayan).
 
-## Hasil pada data uji, horizon 1 minggu
-| Bahan | MAE baseline | MAE regresi | Pilihan validasi | Lebih baik di uji |
+**Waktu keputusan**: Senin pagi. Karena reanalisis tersedia dengan jeda sekitar 5 hari, data minggu lengkap terakhir
+yang diketahui adalah dua minggu sebelum minggu target (lag 2). Semua metode hanya memakai informasi tersebut.
+
+## Pembagian data (urut waktu, tidak acak)
+| Bagian | Rentang minggu (Senin) | Jumlah minggu | Kegunaan |
+|---|---|---|---|
+| Latih | 2020-01-06 s.d. 2024-11-18 | 255 | Melatih regresi (203 minggu dengan fitur lengkap) |
+| Validasi | 2024-11-25 s.d. 2025-11-17 | 52 | Memilih metode |
+| Uji | 2025-11-24 s.d. 2026-11-16 | 52 | Hanya dilaporkan; tidak dipakai melatih atau memilih |
+
+## Validasi (dasar pemilihan metode)
+| Metode | MAE (hari) | RMSE (hari) | Tepat +-1 hari | Minggu |
 |---|---|---|---|---|
-| Bawang merah | Rp850 | Rp796 | regresi | regresi (−6%) |
-| Telur ayam ras | Rp581 | Rp510 | regresi | regresi (−12%) |
-| Cabai merah keriting | Rp3.984 | Rp4.570 | regresi | **baseline** |
-| Bawang putih | Rp152 | Rp171 | baseline | baseline |
-| Minyak goreng curah | Rp67 | Rp89 | baseline | baseline |
+| persistensi (terpilih) | 0.23 | 0.88 | 92.3% | 52 |
+| klimatologi | 0.24 | 0.59 | 96.2% | 52 |
+| regresi | 0.32 | 0.60 | 96.2% | 52 |
 
-Horizon 2 minggu memberi pola yang sama (lihat `evaluasi.csv`).
+## Uji
+| Metode | MAE (hari) | RMSE (hari) | Tepat +-1 hari | Minggu |
+|---|---|---|---|---|
+| persistensi (terpilih) | 0.39 | 1.14 | 88.5% | 52 |
+| klimatologi | 0.31 | 0.81 | 92.3% | 52 |
+| regresi | 0.39 | 0.83 | 94.2% | 52 |
 
-## Kesimpulan jujur
-- Regresi lebih baik untuk **bawang merah dan telur**, sama atau lebih buruk untuk tiga bahan lain.
-- Untuk **cabai**, regresi dipilih di validasi tetapi **kalah** di uji: kenaikan Sep–Okt 2026 terjadi tanpa hari besar, sehingga fitur hari besar tidak membantu. Galat cabai tetap besar (±Rp4.000/kg, sekitar 8%).
-- Bawang putih dan minyak goreng hampir tidak berubah dari minggu ke minggu, sehingga "harga minggu lalu" sudah sangat tepat.
+Pada data uji, regresi tidak lebih tepat daripada pembanding terbaik (klimatologi): MAE 0.39 vs 0.31 hari. Metode yang dipakai sistem adalah **persistensi** (dipilih pada validasi, bukan pada uji).
 
-## Evaluasi ulang dan aturan tindak lanjut
-Untuk setiap minggu uji, model dilatih ulang hanya dengan data sebelum minggu itu (`evaluasi-ulang.csv`). Aturan: **bila regresi kalah dari baseline dua minggu beruntun pada suatu bahan, bahan itu beralih ke baseline**. Pada pembaruan 4 Des 2026 aturan ini mengalihkan cabai dan telur ke baseline. Setiap pembaruan terjadwal menghitung ulang aturan ini dan mencatatnya di `log/pembaruan.md`.
+## Koefisien regresi (dilatih dengan latih + validasi)
+| Fitur | Koefisien |
+|---|---|
+| konstanta | +10.833 |
+| lag2 | +0.003 |
+| lag3 | +0.065 |
+| rata-rata lag2-lag5 | -0.335 |
+| klimatologi | -0.320 |
+| sin minggu | -0.291 |
+| cos minggu | -0.374 |
 
-## Pengecekan ulang
-Satu angka dicek ulang secara terpisah: MAE baseline bawang putih horizon 1 di uji = Rp152 dihitung ulang dari `evaluasi-ulang-rinci.csv` (rata-rata |aktual − naif| 22 minggu). Catat nama anggota yang mengecek di `LOG-AI.md`.
+## Prakiraan minggu 2026-11-30
+Metode persistensi: **7.0 hari laik** dari 7 hari.
+Untuk jadwal harian minggu ini, sistem memakai prakiraan harian Open-Meteo (lihat `preskriptif/jadwal-melaut.md`).
+
+## Evaluasi ulang mingguan
+Setiap pembaruan, minggu lengkap terakhir diprediksi ulang hanya dengan data sebelum minggu tersebut dan dicatat di
+`model/evaluasi-ulang.csv`. Bila MAE regresi pada 8 catatan terakhir lebih buruk daripada pembanding terbaik,
+`preskriptif/jadwal.py` beralih ke pembanding tersebut.
+
+## Keterbatasan
+- Data gelombang ERA5-Ocean beresolusi sekitar 0,5 derajat; akurasi di wilayah pesisir terbatas.
+- Ambang BMKG adalah imbauan umum; kondisi perahu, muatan, dan pengalaman nelayan tetap menentukan.

@@ -1,63 +1,62 @@
--- Membersihkan tabel staging lalu mengisi tabel inti.
--- Setiap langkah di sini tercatat di laporan-mutu-data.md beserta jumlah barisnya.
+-- Membersihkan staging ke tabel bersih. Dijalankan oleh etl/muat.py setelah sql/mutu.sql.
+-- Aturan: teks diubah ke angka dengan TRY_CAST; baris tanpa tanggal sah atau tanpa nilai utama dibuang;
+-- tanggal ganda diambil satu (nilai pertama setelah diurutkan); CSV sumber tidak pernah diedit.
 
--- 1. Komoditas: referensi dari data/sumber/komoditas.csv (dimuat langsung oleh muat.py)
+INSERT INTO ambang VALUES
+    ('Perahu nelayan', 15, 1.25, 'BMKG, imbauan keselamatan pelayaran pada setiap peringatan dini gelombang tinggi');
 
--- 2. Kalender: setiap tanggal dari 1 Jan 2024 sampai 31 Jan 2027
+INSERT INTO musim VALUES
+    (12, 'Barat'), (1, 'Barat'), (2, 'Barat'),
+    (3, 'Peralihan I'), (4, 'Peralihan I'), (5, 'Peralihan I'),
+    (6, 'Timur'), (7, 'Timur'), (8, 'Timur'),
+    (9, 'Peralihan II'), (10, 'Peralihan II'), (11, 'Peralihan II');
+
 INSERT INTO kalender
-WITH tgl AS (
-    SELECT CAST(d AS DATE) AS tanggal
-    FROM generate_series(DATE '2024-01-01', DATE '2027-01-31', INTERVAL 1 DAY) AS g(d)
-),
-libur AS (   -- satu tanggal bisa muncul sekali saja
-    SELECT CAST(tanggal AS DATE) AS tanggal,
-           FIRST(jenis ORDER BY jenis DESC)                 AS jenis,
-           FIRST(keterangan)                                AS keterangan,
-           MAX(NULLIF(TRIM(hari_besar), ''))                AS hari_besar
-    FROM stg_libur
-    GROUP BY 1
-),
-besar AS (
-    SELECT tanggal FROM libur WHERE hari_besar IS NOT NULL
-)
-SELECT t.tanggal,
-       YEAR(t.tanggal),
-       MONTH(t.tanggal),
-       CAST(t.tanggal - (ISODOW(t.tanggal) - 1) * INTERVAL 1 DAY AS DATE),
-       ISODOW(t.tanggal),
-       l.tanggal IS NOT NULL,
-       l.jenis,
-       l.keterangan,
-       l.hari_besar,
-       EXISTS (SELECT 1 FROM besar b WHERE b.tanggal - t.tanggal BETWEEN 1 AND 14)
-FROM tgl t
-LEFT JOIN libur l USING (tanggal);
+SELECT d::DATE, year(d), month(d), (d - INTERVAL ((isodow(d) - 1)) DAY)::DATE, isodow(d)
+FROM range(
+    (SELECT MIN(TRY_CAST(tanggal AS DATE)) FROM (SELECT tanggal FROM stg_laut UNION ALL SELECT tanggal FROM stg_cuaca
+                                                UNION ALL SELECT tanggal FROM stg_prakiraan))::TIMESTAMP,
+    (SELECT MAX(TRY_CAST(tanggal AS DATE)) FROM (SELECT tanggal FROM stg_laut UNION ALL SELECT tanggal FROM stg_cuaca
+                                                UNION ALL SELECT tanggal FROM stg_prakiraan))::TIMESTAMP + INTERVAL 1 DAY,
+    INTERVAL 1 DAY) AS t(d);
 
--- 3. Cuaca: ubah teks ke angka; hari hujan bila >= 1 mm
+INSERT INTO laut_harian
+SELECT tanggal, g, ga, al, pr, ar FROM (
+    SELECT TRY_CAST(tanggal AS DATE) AS tanggal, TRY_CAST(gelombang_maks_m AS DOUBLE) AS g,
+           TRY_CAST(gelombang_angin_maks_m AS DOUBLE) AS ga, TRY_CAST(alun_maks_m AS DOUBLE) AS al,
+           TRY_CAST(periode_gelombang_maks_s AS DOUBLE) AS pr, TRY_CAST(arah_gelombang_derajat AS DOUBLE) AS ar,
+           ROW_NUMBER() OVER (PARTITION BY TRY_CAST(tanggal AS DATE) ORDER BY tanggal) AS rn
+    FROM stg_laut
+) WHERE rn = 1 AND tanggal IS NOT NULL AND g IS NOT NULL AND g >= 0 AND g < 15;
+
 INSERT INTO cuaca_harian
-SELECT CAST(tanggal AS DATE),
-       TRY_CAST(curah_hujan_mm AS DOUBLE),
-       TRY_CAST(suhu_maks_c AS DOUBLE),
-       TRY_CAST(curah_hujan_mm AS DOUBLE) >= 1
-FROM stg_cuaca
-WHERE CAST(tanggal AS DATE) IN (SELECT tanggal FROM kalender);
+SELECT tanggal, a, h, ar, hj FROM (
+    SELECT TRY_CAST(tanggal AS DATE) AS tanggal, TRY_CAST(angin_maks_kn AS DOUBLE) AS a,
+           TRY_CAST(hembusan_maks_kn AS DOUBLE) AS h, TRY_CAST(arah_angin_derajat AS DOUBLE) AS ar,
+           TRY_CAST(hujan_mm AS DOUBLE) AS hj,
+           ROW_NUMBER() OVER (PARTITION BY TRY_CAST(tanggal AS DATE) ORDER BY tanggal) AS rn
+    FROM stg_cuaca
+) WHERE rn = 1 AND tanggal IS NOT NULL AND a IS NOT NULL AND a >= 0 AND a < 150 AND (hj IS NULL OR hj >= 0);
 
--- 4. Harga:
---    a. nama komoditas di-TRIM (sumber memuat spasi berlebih, mis. "Cabai Merah Keriting ")
---    b. "-" dan isian kosong dibuang (hari tanpa pencatatan, bukan harga nol)
---    c. pemisah ribuan "62,500" diubah ke 62500
---    d. baris ganda (tanggal + komoditas sama) disatukan dengan mengambil ekspor terbaru
-INSERT INTO harga_harian
-WITH bersih AS (
-    SELECT CAST(s.tanggal AS DATE)                                          AS tanggal,
-           k.kode_komoditas,
-           TRY_CAST(REPLACE(REPLACE(TRIM(s.harga_teks), ',', ''), '.', '') AS INTEGER) AS harga,
-           s.diambil_pada
-    FROM stg_harga s
-    JOIN komoditas k ON k.nama_pihps = TRIM(s.nama_komoditas)
-    WHERE TRIM(COALESCE(s.harga_teks, '')) NOT IN ('', '-')
-)
-SELECT tanggal, kode_komoditas, harga
-FROM bersih
-WHERE harga > 0
-QUALIFY ROW_NUMBER() OVER (PARTITION BY tanggal, kode_komoditas ORDER BY diambil_pada DESC) = 1;
+INSERT INTO kondisi_harian
+SELECT l.tanggal, l.gelombang_maks_m, c.angin_maks_kn, c.hujan_mm, c.arah_angin_derajat,
+       c.angin_maks_kn > a.angin_maks_kn, l.gelombang_maks_m > a.gelombang_maks_m,
+       CASE (c.angin_maks_kn > a.angin_maks_kn)::INT + (l.gelombang_maks_m > a.gelombang_maks_m)::INT
+            WHEN 0 THEN 'Laik' WHEN 1 THEN 'Waspada' ELSE 'Bahaya' END
+FROM laut_harian l
+JOIN cuaca_harian c USING (tanggal)
+CROSS JOIN (SELECT * FROM ambang WHERE jenis_kapal = 'Perahu nelayan') a;
+
+INSERT INTO prakiraan_harian
+SELECT tanggal, g, an, hb, ar, hj,
+       CASE WHEN g IS NULL OR an IS NULL THEN NULL
+            ELSE CASE (an > 15)::INT + (g > 1.25)::INT WHEN 0 THEN 'Laik' WHEN 1 THEN 'Waspada' ELSE 'Bahaya' END END,
+       dib
+FROM (
+    SELECT TRY_CAST(tanggal AS DATE) AS tanggal, TRY_CAST(gelombang_maks_m AS DOUBLE) AS g,
+           TRY_CAST(angin_maks_kn AS DOUBLE) AS an, TRY_CAST(hembusan_maks_kn AS DOUBLE) AS hb,
+           TRY_CAST(arah_angin_derajat AS DOUBLE) AS ar, TRY_CAST(hujan_mm AS DOUBLE) AS hj,
+           TRY_CAST(dibuat_pada AS TIMESTAMP) AS dib,
+           ROW_NUMBER() OVER (PARTITION BY TRY_CAST(tanggal AS DATE) ORDER BY tanggal) AS rn
+    FROM stg_prakiraan
+) WHERE rn = 1 AND tanggal IS NOT NULL;

@@ -1,283 +1,257 @@
-"""Membuat memo-keputusan.pdf, laporan-akhir.pdf, dan slide.pdf dari keluaran sistem.
+"""Membuat memo keputusan (1 halaman), laporan akhir, dan slide presentasi dalam PDF dari data dasbor.
+Semua angka diambil dari dasbor/data/dasbor.json, hasil query dan skrip di repo; tidak ada angka yang diketik tangan
+kecuali ambang BMKG dan harga solar yang sumbernya disebut.
 
-Semua angka dibaca dari berkas hasil di repo (sql/hasil/, model/, preskriptif/, log/), bukan diketik tangan,
-sehingga memo selalu cocok dengan dasbor setelah pembaruan terbaru.
-
-    python laporan/buat_pdf.py
+Cara pakai:  python laporan/buat_pdf.py   (dipanggil otomatis oleh etl/perbarui.py)
 """
 from __future__ import annotations
 
-import csv
 import json
 from datetime import date
 from pathlib import Path
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4, landscape
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
                                 TableStyle)
 
 AKAR = Path(__file__).resolve().parent.parent
 OUT = AKAR / "laporan"
-HIJAU = colors.HexColor("#166534")
+LAUT, TINTA, ABU, GARIS = colors.HexColor("#0b4f5c"), colors.HexColor("#10242c"), colors.HexColor("#55666b"), colors.HexColor("#d6e0e0")
+WARNA = {"Laik": colors.HexColor("#e3f5e5"), "Waspada": colors.HexColor("#fff3d6"), "Bahaya": colors.HexColor("#fde6e6")}
+BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+ANGGOTA = "Della Selviana (12010223140018), Keyra Anantasya P (12010223140080), Augustinus Giovanni (12010223140023)"
 
-FONT, FONT_B = "Helvetica", "Helvetica-Bold"
-_dv = Path("/usr/share/fonts/truetype/dejavu")
-if (_dv / "DejaVuSans.ttf").exists():
-    pdfmetrics.registerFont(TTFont("DejaVu", str(_dv / "DejaVuSans.ttf")))
-    pdfmetrics.registerFont(TTFont("DejaVu-Bold", str(_dv / "DejaVuSans-Bold.ttf")))
-    FONT, FONT_B = "DejaVu", "DejaVu-Bold"
-
-
-def baca(p):
-    with (AKAR / p).open(encoding="utf-8") as f:
-        return list(csv.DictReader(f))
-
-
-def rp(v):
-    return "Rp" + f"{round(float(v)):,}".replace(",", ".")
+gaya = {
+    "judul": ParagraphStyle("judul", fontName="Helvetica-Bold", fontSize=18, leading=22, textColor=LAUT, spaceAfter=6),
+    "sub": ParagraphStyle("sub", fontName="Helvetica", fontSize=9.5, leading=13, textColor=ABU, spaceAfter=10),
+    "h2": ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=12.5, leading=16, textColor=TINTA, spaceBefore=10, spaceAfter=4),
+    "isi": ParagraphStyle("isi", fontName="Helvetica", fontSize=10.5, leading=14.5, textColor=TINTA, alignment=TA_LEFT, spaceAfter=5),
+    "kecil": ParagraphStyle("kecil", fontName="Helvetica", fontSize=8.5, leading=11.5, textColor=ABU, spaceAfter=3),
+    "sel": ParagraphStyle("sel", fontName="Helvetica", fontSize=9, leading=11.5, textColor=TINTA),
+    "slj": ParagraphStyle("slj", fontName="Helvetica-Bold", fontSize=26, leading=31, textColor=LAUT, spaceAfter=14),
+    "sli": ParagraphStyle("sli", fontName="Helvetica", fontSize=16, leading=23, textColor=TINTA, spaceAfter=8),
+}
 
 
-def pct(v, d=1, tanda=True):
-    s = f"{float(v):+.{d}f}" if tanda else f"{float(v):.{d}f}"
-    return s.replace(".", ",") + "%"
-
-
-def tgl(s):
-    b = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+def tgl(s: str) -> str:
     d = date.fromisoformat(str(s)[:10])
-    return f"{d.day} {b[d.month - 1]} {d.year}"
+    return f"{d.day} {BULAN[d.month - 1]} {d.year}"
 
 
-# ---------- angka dari sistem ----------
-D2 = {r["bahan"]: r for r in baca("sql/hasil/D2-ringkasan-per-bahan.csv")}
-D3 = baca("sql/hasil/D3-perubahan-mingguan.csv")
-D5 = {r["bahan"]: r for r in baca("sql/hasil/D5-posisi-harga-terkini.csv")}
-G1 = baca("sql/hasil/G1-menjelang-hari-besar.csv")
-G2 = baca("sql/hasil/G2-curah-hujan.csv")
-EV = baca("model/evaluasi.csv")
-UL = baca("model/evaluasi-ulang.csv")
-SR = baca("preskriptif/saran-belanja.csv")
-UJI = baca("preskriptif/uji-aturan.csv")
-MUTU = {int(r["no"]): int(r["jumlah"]) for r in baca("sql/hasil/mutu.csv")}
-META = json.loads((AKAR / "dasbor/data/meta.json").read_text())
-KEB = {"CMK": 3, "BMS": 4, "BPS": 2, "TAR": 10, "MGC": 8}   # sama dengan dasbor/config.js
+def n(x, dp=1) -> str:
+    return f"{float(x):,.{dp}f}".replace(",", "#").replace(".", ",").replace("#", ".")
 
 
-def g1(bahan, kel):
-    return next(r for r in G1 if r["bahan"] == bahan and r["kelompok"] == kel)
-
-
-def g2(bahan, kel):
-    return next(r for r in G2 if r["bahan"] == bahan and r["kelompok_hujan"] == kel)
-
-
-def ev(kode, model, periode="uji", h="1"):
-    return next(r for r in EV if r["kode_komoditas"] == kode and r["model"] == model and r["periode"] == periode and r["horizon"] == h)
-
-
-cabai = next(s for s in SR if s["kode_komoditas"] == "CMK")
-minggu_keputusan = SR[0]["minggu_keputusan"]
-total = sum(KEB[s["kode_komoditas"]] * float(s["prakiraan_minggu_ini"]) for s in SR)
-anggaran = sum(KEB[s["kode_komoditas"]] * float(s["batas_atas_minggu_ini"]) for s in SR)
-uji_u = [u for u in UJI if u["periode"] == "uji"]
-hemat_maks = max(float(u["hemat_persen"]) for u in uji_u) * 100
-hemat_min = min(float(u["hemat_persen"]) for u in uji_u) * 100
-c_naik, c_biasa = g1("Cabai merah keriting", "Menjelang hari besar"), g1("Cabai merah keriting", "Minggu biasa")
-menang = sum(1 for r in UL if float(r["mape_model"]) <= float(r["mape_baseline"]))
-
-# ---------- gaya ----------
-ss = getSampleStyleSheet()
-N = ParagraphStyle("n", parent=ss["Normal"], fontName=FONT, fontSize=10.5, leading=14.5)
-K = ParagraphStyle("k", parent=N, fontSize=9, leading=12, textColor=colors.HexColor("#475569"))
-H1 = ParagraphStyle("h1", parent=N, fontName=FONT_B, fontSize=17, leading=21, spaceAfter=6, textColor=HIJAU)
-H2 = ParagraphStyle("h2", parent=N, fontName=FONT_B, fontSize=12.5, leading=16, spaceBefore=10, spaceAfter=4)
-B = ParagraphStyle("b", parent=N, fontName=FONT_B)
-
-
-def tabel(data, lebar, kecil=False):
-    sz = 8.5 if kecil else 9.5
-    rows = [[Paragraph(str(c), ParagraphStyle("t", parent=N, fontSize=sz, leading=sz + 3, fontName=FONT_B if i == 0 else FONT))
-             for c in r] for i, r in enumerate(data)]
-    t = Table(rows, colWidths=lebar, repeatRows=1)
-    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#ecfdf3")),
-                           ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#e2e8f0")),
-                           ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
+def tabel(data, lebar, warna_baris=None, ukuran=9):
+    t = Table([[Paragraph(str(c), gaya["sel"]) for c in r] for r in data], colWidths=lebar, repeatRows=1)
+    st = [("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e8f1f1")), ("LINEBELOW", (0, 0), (-1, -1), 0.5, GARIS),
+          ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]
+    for i, w in (warna_baris or {}).items():
+        st.append(("BACKGROUND", (0, i), (-1, i), w))
+    t.setStyle(TableStyle(st))
     return t
 
 
-# ---------- MEMO ----------
-def memo():
-    doc = SimpleDocTemplate(str(OUT / "memo-keputusan.pdf"), pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.6 * cm, bottomMargin=1.4 * cm,
-                            title="Memo Keputusan HargaPekan", author="Kelompok 11 Lab Sains Data")
-    s = [Paragraph("MEMO KEPUTUSAN", H1),
-         Paragraph(f"<b>Untuk</b>: pemilik warung makan sekitar kampus Undip Tembalang<br/><b>Minggu</b>: belanja Senin, {tgl(minggu_keputusan)}<br/>"
-                   f"<b>Dari</b>: HargaPekan, Kelompok 11 Lab Sains Data (data s.d. {tgl(META['data_sampai'])})", N), Spacer(1, 8),
-         Paragraph("Saran", H2),
-         Paragraph(f"<b>Belanja seperlunya untuk kelima bahan minggu ini; jangan menimbun.</b> Dengan kebutuhan contoh warung kecil "
-                   f"(cabai 3 kg, bawang merah 4 kg, bawang putih 2 kg, telur 10 kg, minyak 8 kg per minggu) perkiraan belanja <b>{rp(total)}</b>. "
-                   f"Siapkan anggaran sampai <b>{rp(anggaran)}</b>, terutama untuk cabai yang bisa naik sampai {rp(cabai['batas_atas_minggu_ini'])}/kg.", N),
-         Spacer(1, 4)]
-    s.append(tabel([["Bahan", "Beli Senin", "Perkiraan harga/kg", "Batas atas/kg"]] +
-                   [[x["bahan"], f"{KEB[x['kode_komoditas']]} kg ({x['keputusan']})", rp(x["prakiraan_minggu_ini"]), rp(x["batas_atas_minggu_ini"])] for x in SR],
-                   [5.2 * cm, 3.6 * cm, 4 * cm, 4 * cm]))
-    s += [Paragraph("Dasar angka (satu dari tiap jenis analitik)", H2),
-          Paragraph(f"<b>Yang terjadi</b>: harga cabai minggu {tgl(D5['Cabai merah keriting']['minggu_terakhir'])} {rp(D5['Cabai merah keriting']['harga_minggu_terakhir'])}/kg, "
-                    f"{pct(D5['Cabai merah keriting']['selisih_persen'])} dibanding rata-rata 52 minggu (dasbor bagian Terjadi, query D5).", N),
-          Paragraph(f"<b>Mengapa</b>: pada minggu menjelang hari besar, harga cabai rata-rata naik {pct(c_naik['rata_perubahan_persen'])} per minggu, "
-                    f"dibanding {pct(c_biasa['rata_perubahan_persen'])} pada minggu biasa (bagian Mengapa, query G1). Natal 25 Desember tinggal dua setengah minggu.", N),
-          Paragraph(f"<b>Minggu depan</b>: perkiraan cabai {rp(cabai['prakiraan_minggu_ini'])}/kg, rentang {rp(cabai['batas_bawah_minggu_ini'])}–{rp(cabai['batas_atas_minggu_ini'])}. "
-                    f"Perkiraan cabai biasanya meleset sekitar {rp(ev('CMK', 'naif')['mae_rp'])}/kg (MAE uji Jul–Nov 2026; bagian Minggu depan).", N),
-          Paragraph(f"<b>Saran</b>: aturan \"stok bila harga diperkirakan naik\" diuji pada harga harian Jul–Nov 2026; penghematannya hanya {pct(hemat_min, 2)} sampai "
-                    f"{pct(hemat_maks, 2)} dibanding belanja rutin. Cabai hanya tahan sekitar 7 hari di kulkas, jadi tidak bisa distok (bagian Saran).", N),
-          Paragraph("Keterbatasan", H2),
-          Paragraph("Harga berasal dari rata-rata pasar tradisional Kota Semarang (PIHPS Bank Indonesia), bukan harga pemasok langganan Anda. "
-                    "Saran tidak berlaku bila ada kebijakan atau gangguan pasokan mendadak yang tidak terlihat di data; pada minggu seperti itu, "
-                    "bandingkan dulu harga di pasar sebelum belanja besar. Perkiraan cabai kurang tepat pada kenaikan yang tidak terkait hari besar.", N),
-          Spacer(1, 8),
-          Paragraph(f"Sumber: PIHPS Nasional Bank Indonesia; Open-Meteo (ERA5, CC BY 4.0); SKB 3 Menteri 2024–2026. Setiap angka dapat dicek di dasbor HargaPekan "
-                    f"(diperbarui {META['diperbarui']} WIB) dan di repo github.com/dellaslvn/LabSainsData_Kelompok11.", K)]
-    doc.build(s)
+def ringkasan(D: dict) -> dict:
+    q = D["query"]
+    h = D["harian"]
+    laik = sum(1 for r in h if r[4] == "Laik")
+    g1 = {r["musim"]: r for r in q["G1-musim"]}
+    g3 = q["G3-penyebab"]
+    tot = {k: sum(r[k] for r in g3) for k in ("hanya_angin", "hanya_gelombang", "keduanya", "total_tidak_laik")}
+    j = D["jadwal"]
+    hit = {s: sum(1 for x in j if x["status"] == s) for s in ("Laik", "Waspada", "Bahaya")}
+    uji = {e["metode"]: e for e in D["evaluasi"] if e["periode"] == "uji"}
+    return {"hari": len(h), "laik": laik, "persen": 100 * laik / len(h), "g1": g1, "tot": tot, "jadwal": j, "hit": hit,
+            "uji": uji, "d3": q["D3-rentetan-tidak-laik"][0], "d4": q["D4-sepuluh-hari-gelombang-tertinggi"][0],
+            "ua": D["uji_aturan"]}
 
 
-# ---------- LAPORAN ----------
-def laporan():
-    doc = SimpleDocTemplate(str(OUT / "laporan-akhir.pdf"), pagesize=A4, leftMargin=2.2 * cm, rightMargin=2.2 * cm, topMargin=2 * cm, bottomMargin=2 * cm,
-                            title="Laporan Akhir HargaPekan", author="Kelompok 11 Lab Sains Data")
-    W = A4[0] - 4.4 * cm
-    s = [Spacer(1, 3 * cm), Paragraph("LAPORAN TUGAS BESAR LAB SAINS DATA", ParagraphStyle("c", parent=H1, alignment=TA_CENTER)),
-         Paragraph("HargaPekan: Sistem Database Saran Belanja Bahan Baku untuk Warung Makan di Kota Semarang", ParagraphStyle("c2", parent=H2, alignment=TA_CENTER)),
-         Spacer(1, 1.2 * cm),
-         Paragraph("Dosen Pengampu: Nana Varian Januardi, S.E., MBA", ParagraphStyle("c3", parent=N, alignment=TA_CENTER)), Spacer(1, 0.8 * cm),
-         Paragraph("Disusun oleh Kelompok 11:<br/>Della Selviana (12010223140018)<br/>Keyra Anantasya P (12010223140080)<br/>Augustinus Giovanni (12010223140023)",
-                   ParagraphStyle("c4", parent=N, alignment=TA_CENTER)), Spacer(1, 2 * cm),
-         Paragraph("PROGRAM STUDI BISNIS DIGITAL<br/>FAKULTAS EKONOMIKA DAN BISNIS<br/>UNIVERSITAS DIPONEGORO<br/>2026", ParagraphStyle("c5", parent=B, alignment=TA_CENTER)),
-         PageBreak()]
-    s += [Paragraph("1. Pengguna dan Keputusan", H2),
-          Paragraph("Pengguna adalah pemilik warung makan atau katering kecil di sekitar kampus Undip Tembalang yang berbelanja sendiri ke pasar tradisional. "
-                    "Setiap Senin pagi, pemilik memutuskan berapa banyak cabai merah keriting, bawang merah, bawang putih, telur ayam ras, dan minyak goreng curah yang dibeli: "
-                    "(A) beli lebih banyak sekarang, (B) beli seperlunya, atau (C) tunda sebagian ke akhir minggu. Dari tiga rencana usaha di laporan Week 1, rencana ini dipilih "
-                    "karena satu-satunya yang memiliki data publik resmi dengan volume cukup (lebih dari 500 baris dan 24 periode).", N),
-          Paragraph("2. Data dan Database", H2),
-          Paragraph(f"Data harga diambil otomatis dari PIHPS Nasional Bank Indonesia: harga harian pasar tradisional Kota Semarang untuk 21 komoditas sejak 1 Januari 2024 "
-                    f"({MUTU[1]:,} nilai; {META['baris_harga']:,} baris setelah dibersihkan). Curah hujan harian dari Open-Meteo (ERA5), hari libur dari SKB 3 Menteri, "
-                    "dan daya simpan bahan dari panduan penyimpanan NMSU Extension yang mengacu ke USDA FoodKeeper. Database DuckDB dibangun ulang dari nol dengan "
-                    "<i>python etl/muat.py</i>; skema berisi tabel komoditas, kalender, cuaca_harian, harga_harian, serta tabel keluaran prakiraan, evaluasi_model, "
-                    "dan saran_belanja.".replace(",", "."), N)]
-    s.append(tabel([["Masalah mutu", "Temuan", "Penanganan"],
-                    ["Nilai kosong", f"{MUTU[3]} harga \"-\"; {MUTU[4]} tanggal tanpa data", "Dibuang, bukan harga nol"],
-                    ["Ejaan berbeda", f"{MUTU[10]} nama berspasi berlebih pada {MUTU[9]} baris", "TRIM lalu dipetakan ke kode komoditas"],
-                    ["Lonjakan > 30% per hari", f"{MUTU[8]} kejadian pada 5 bahan", "Dibiarkan; lonjakan nyata"],
-                    ["Baris ganda", f"{MUTU[2]}", "Tetap dijaga untuk pembaruan berikutnya"]], [4 * cm, 6 * cm, W - 10 * cm]))
-    s += [Paragraph("3. Apa yang Terjadi (Deskriptif)", H2),
-          Paragraph(f"Cabai merah keriting paling bergejolak: koefisien variasi harga mingguan {pct(D2['Cabai merah keriting']['koef_variasi_persen'], tanda=False)} dan rata-rata "
-                    f"berubah {pct(D3[0]['rata_perubahan_absolut_persen'], tanda=False)} per minggu. Telur paling stabil ({pct(D2['Telur ayam ras']['koef_variasi_persen'], tanda=False)}). "
-                    f"Minyak goreng curah naik dari {rp(D2['Minyak goreng curah']['rata_2024'])} (2024) ke {rp(D2['Minyak goreng curah']['rata_2026'])} (2026).", N)]
-    s.append(tabel([["Bahan", "Harga minggu terakhir", "vs rata-rata 52 minggu", "Ubah rata-rata/minggu"]] +
-                   [[b, rp(D5[b]["harga_minggu_terakhir"]), pct(D5[b]["selisih_persen"]), pct(next(d for d in D3 if d["bahan"] == b)["rata_perubahan_absolut_persen"], tanda=False)]
-                    for b in D5], [5 * cm, 3.8 * cm, 4 * cm, W - 12.8 * cm]))
-    s += [Paragraph("4. Mengapa (Diagnostik)", H2),
-          Paragraph(f"Menjelang hari besar (1–14 hari sebelum Idulfitri, Iduladha, Natal, Imlek, Tahun Baru), harga cabai rata-rata naik {pct(c_naik['rata_perubahan_persen'])} "
-                    f"per minggu ({c_naik['n_minggu']} minggu), dibanding {pct(c_biasa['rata_perubahan_persen'])} pada minggu biasa. Setelah dua minggu basah, cabai naik "
-                    f"{pct(g2('Cabai merah keriting', '3 basah')['rata_perubahan_persen'])} per minggu, dibanding {pct(g2('Cabai merah keriting', '1 kering')['rata_perubahan_persen'])} "
-                    "setelah dua minggu kering. Kedua temuan saling tumpang-tindih karena hari besar akhir tahun jatuh di musim hujan, sehingga belum bisa disebut sebab.", N),
-          Paragraph("5. Minggu Depan (Prediktif)", H2),
-          Paragraph(f"Model regresi pada log-perubahan harga dibandingkan dengan baseline \"sama dengan minggu lalu\". Data dibagi menurut waktu: latih s.d. 31 Desember 2025, "
-                    f"validasi Januari–Juni 2026, uji Juli–November 2026. Dalam evaluasi ulang mingguan, model setara atau lebih baik daripada baseline pada {menang} dari {len(UL)} minggu.", N)]
-    s.append(tabel([["Bahan", "MAE baseline (uji)", "MAE regresi (uji)", "Lebih baik"]] +
-                   [[ev(k, "naif")["bahan"], rp(ev(k, "naif")["mae_rp"]), rp(ev(k, "regresi")["mae_rp"]),
-                     "regresi" if float(ev(k, "regresi")["mae_rp"]) < float(ev(k, "naif")["mae_rp"]) else "baseline"] for k in ("BMS", "TAR", "CMK", "BPS", "MGC")],
-                   [5 * cm, 4 * cm, 4 * cm, W - 13 * cm]))
-    s += [Paragraph("Regresi hanya lebih baik untuk bawang merah dan telur. Untuk cabai, model kalah karena kenaikan September–Oktober 2026 tidak terkait hari besar. "
-                    "Aturan tindak lanjut: bila model kalah dua minggu beruntun pada suatu bahan, bahan itu beralih ke baseline.", N),
-          Paragraph("6. Saran Belanja (Preskriptif)", H2),
-          Paragraph(f"Aturan: bila perkiraan harga 2 minggu naik melebihi ambang dan bahan tahan minimal 14 hari, stok untuk min(daya simpan, 3 minggu); bila turun, "
-                    f"tunda separuh pembelian ke akhir minggu. Ambang ({float(UJI[0]['ambang']) * 100:.0f}%) dan bahan yang diaktifkan dipilih pada data validasi, lalu diuji "
-                    f"dengan harga harian sebenarnya. Pada Juli–November 2026, penghematan dibanding belanja rutin hanya {pct(hemat_min, 2)} sampai {pct(hemat_maks, 2)}. "
-                    "Kesimpulannya, untuk lima bahan ini menimbun hampir tidak menghemat; nilai utama sistem adalah perkiraan anggaran mingguan dan peringatan saat harga "
-                    "di atas biasanya.", N),
-          Paragraph("7. Sistem yang Berjalan Sendiri", H2),
-          Paragraph("GitHub Actions menjalankan etl/perbarui.py setiap Senin 06.00 WIB: mengambil data baru, memeriksa mutu (berhenti dan menulis PERINGATAN bila batas "
-                    "dilanggar), membangun ulang database, menjalankan 8 query, mengevaluasi ulang model, membuat saran, mengekspor data dasbor, dan menulis log/pembaruan.md. "
-                    "Dasbor web membaca database langsung di browser (DuckDB) dan menjalankan berkas SQL yang sama dengan query TK2. Dasbor juga memiliki alur langganan "
-                    "dari pilih paket, data usaha, pembayaran (QRIS/transfer dengan kode unik), konfirmasi, sampai kuitansi; verifikasi pembayaran pada versi ini manual "
-                    "atau mode uji coba karena belum tersambung ke payment gateway.", N),
-          Paragraph("8. Kapan Alternatif Lebih Baik", H2),
-          Paragraph("Bila warung hanya membutuhkan harga hari ini, situs atau aplikasi PIHPS Nasional (gratis) sudah cukup. Bila pemilik berbelanja ke pemasok tetap dengan "
-                    "harga kontrak, harga pasar tradisional tidak relevan. Bila yang dibutuhkan pencatatan stok dan penjualan, aplikasi kasir seperti majoo (paket Starter "
-                    "Rp249.000 per outlet per bulan, dicek 4 Desember 2026) lebih tepat. HargaPekan berguna bila pemilik belanja sendiri ke pasar dan ingin tahu anggaran "
-                    "minggu ini serta kapan harga di atas biasanya.", N),
-          Paragraph("9. Keterbatasan", H2),
-          Paragraph("Harga PIHPS adalah rata-rata pasar tradisional kota, bukan harga pemasok. Data baru mencakup sekitar tiga tahun, sehingga pola musiman belum kuat. "
-                    "Model tidak mengetahui kebijakan pemerintah atau gangguan pasokan. Daya simpan memakai panduan umum, bukan uji di dapur warung. Belum ada pengguna "
-                    "sungguhan, sehingga manfaat bagi warung belum diukur.", N),
-          Paragraph("Rujukan", H2),
-          Paragraph("Bank Indonesia. Pusat Informasi Harga Pangan Strategis Nasional. https://www.bi.go.id/hargapangan<br/>"
-                    "Open-Meteo. Historical Weather API (ERA5). https://open-meteo.com<br/>"
-                    "SKB Menteri Agama, Menteri Ketenagakerjaan, dan Menteri PANRB tentang Hari Libur Nasional dan Cuti Bersama 2024, 2025 (dan perubahannya), 2026.<br/>"
-                    "New Mexico State University Extension. Guide E-118: Food Storage. https://pubs.nmsu.edu/_e/E118/<br/>"
-                    "Hyndman, R. J., &amp; Athanasopoulos, G. (2021). Forecasting: Principles and Practice (3rd ed.). OTexts. https://otexts.com/fpp3/", K)]
-    doc.build(s, onLaterPages=nomor)
+def kaki(canvas, doc):
+    canvas.saveState()
+    canvas.setFont("Helvetica", 7.5)
+    canvas.setFillColor(ABU)
+    canvas.drawString(doc.leftMargin, 1.1 * cm, "MelautPekan · Kelompok 11 Lab Sains Data, Bisnis Digital FEB Undip · "
+                      "Data Open-Meteo (CC BY 4.0), ambang BMKG")
+    canvas.drawRightString(doc.pagesize[0] - doc.rightMargin, 1.1 * cm, f"Halaman {doc.page}")
+    canvas.restoreState()
 
 
-def nomor(c, d):
-    c.setFont(FONT, 8.5)
-    c.drawRightString(A4[0] - 2.2 * cm, 1.2 * cm, f"HargaPekan · Kelompok 11 · halaman {d.page}")
+def jadwal_tabel(R, lebar):
+    data = [["Hari", "Gelombang maks (m)", "Angin maks (knot)", "Status", "Saran"]]
+    warna = {}
+    for i, x in enumerate(R["jadwal"], start=1):
+        data.append([f"{x['hari']}, {tgl(x['tanggal'])}", n(x["gelombang_maks_m"], 2), n(x["angin_maks_kn"], 1), x["status"], x["saran"]])
+        if x["status"] in WARNA:
+            warna[i] = WARNA[x["status"]]
+    return tabel(data, lebar, warna)
 
 
-# ---------- SLIDE ----------
-def slide():
-    PW, PH = landscape(A4)
-    doc = SimpleDocTemplate(str(OUT / "slide.pdf"), pagesize=landscape(A4), leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.6 * cm, bottomMargin=1.4 * cm,
-                            title="Slide HargaPekan", author="Kelompok 11 Lab Sains Data")
-    T = ParagraphStyle("st", parent=H1, fontSize=26, leading=31)
-    P = ParagraphStyle("sp", parent=N, fontSize=19, leading=27)
-    S = ParagraphStyle("ss", parent=K, fontSize=13, leading=17)
-    W = PW - 4 * cm
+def memo(D, R):
+    doc = SimpleDocTemplate(str(OUT / "memo-keputusan.pdf"), pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm,
+                            topMargin=1.8 * cm, bottomMargin=1.8 * cm, title="Memo Keputusan MelautPekan")
+    j, h = R["jadwal"], R["hit"]
+    minggu = f"{tgl(j[0]['tanggal'])} s.d. {tgl(j[-1]['tanggal'])}" if j else "-"
+    pm = D["prakiraan_model"]
+    isi = [
+        Paragraph("Memo keputusan: jadwal melaut minggu ini", gaya["judul"]),
+        Paragraph(f"Untuk nelayan perahu kecil di pesisir Kota Semarang · Minggu {minggu} · Diperbarui {D['meta']['diperbarui']} WIB", gaya["sub"]),
+        Paragraph("Keputusan", gaya["h2"]),
+        Paragraph(f"Melaut pada hari berstatus <b>Laik</b> ({h['Laik']} hari), batasi pelayaran pada hari <b>Waspada</b> "
+                  f"({h['Waspada']} hari), dan tidak melaut pada hari <b>Bahaya</b> ({h['Bahaya']} hari). Siapkan solar untuk "
+                  f"<b>{h['Laik']} hari trip</b>: kebutuhan = {h['Laik']} x liter per trip perahu, dengan solar subsidi Rp6.800 per liter.", gaya["isi"]),
+        Paragraph("Jadwal 7 hari", gaya["h2"]),
+        jadwal_tabel(R, [3.6 * cm, 2.6 * cm, 2.5 * cm, 1.9 * cm, 6.4 * cm]),
+        Spacer(1, 6),
+        Paragraph("Dasar", gaya["h2"]),
+        Paragraph(f"Status dihitung dari prakiraan harian Open-Meteo dengan ambang BMKG untuk perahu nelayan: angin lebih dari 15 knot "
+                  f"dan gelombang di atas 1,25 m. Laik berarti keduanya di bawah ambang, Waspada berarti salah satu terlewati, "
+                  f"Bahaya berarti keduanya terlewati. Model mingguan ({pm['metode']}) memperkirakan {n(pm['hari_laik_diperkirakan'], 1)} "
+                  f"hari laik untuk minggu ini, dari data reanalisis sampai minggu {tgl(pm['data_sampai_minggu'])}.", gaya["isi"]),
+        Paragraph(f"Sejak {tgl(D['meta']['data_awal'])}, {n(R['persen'], 0)}% hari di titik pengamatan berstatus laik. Hari tidak laik "
+                  f"terkumpul pada musim Barat (Desember-Februari): hanya {n(R['g1']['Barat']['persen_laik'], 0)}% hari laik, dibanding "
+                  f"{n(R['g1']['Timur']['persen_laik'], 0)}% pada musim Timur. Karena itu memo ini paling berguna dari Desember sampai Maret.", gaya["isi"]),
+        Paragraph("Batasan", gaya["h2"]),
+        Paragraph("Data gelombang berasal dari model beresolusi kasar (ERA5-Ocean sekitar 0,5 derajat); kondisi di dekat pantai bisa "
+                  "berbeda. Bila BMKG mengeluarkan peringatan dini gelombang tinggi untuk perairan utara Jawa Tengah, ikuti peringatan "
+                  "BMKG walaupun memo ini menyatakan laik.", gaya["isi"]),
+        Paragraph(f"Disusun oleh Kelompok 11: {ANGGOTA}. Dasbor: dellaslvn.github.io/LabSainsData_Kelompok11/dasbor/", gaya["kecil"]),
+    ]
+    doc.build(isi, onFirstPage=kaki, onLaterPages=kaki)
 
-    def hal(judul, *isi):
-        return [KeepTogether([Paragraph(judul, T), Spacer(1, 10), *isi]), PageBreak()]
 
+def laporan(D, R):
+    doc = SimpleDocTemplate(str(OUT / "laporan-akhir.pdf"), pagesize=A4, leftMargin=2.2 * cm, rightMargin=2.2 * cm,
+                            topMargin=2 * cm, bottomMargin=2 * cm, title="Laporan Akhir MelautPekan")
+    m, u, tot, ua = D["meta"], R["uji"], R["tot"], R["ua"]
+    q = D["query"]
+    isi = [
+        Paragraph("MelautPekan: jadwal melaut mingguan untuk nelayan perahu kecil di Kota Semarang", gaya["judul"]),
+        Paragraph(f"Laporan akhir Lab Sains Data · Kelompok 11 · {ANGGOTA} · Dosen pengampu: Nana Varian Januardi, S.E., MBA · "
+                  f"Data s.d. {tgl(m['data_sampai'])}", gaya["sub"]),
+        Paragraph("1. Pengguna dan keputusan", gaya["h2"]),
+        Paragraph("Pengguna adalah nelayan perahu kecil dan kelompok usaha bersama (KUB) nelayan di pesisir Kota Semarang, seperti "
+                  "Tambak Lorok dan Mangunharjo. Setiap Senin pagi mereka memutuskan hari apa saja melaut minggu ini dan berapa hari "
+                  "solar yang disiapkan. Salah memutuskan berarti dua kerugian: berangkat pada hari berbahaya, atau membeli solar "
+                  "untuk trip yang batal.", gaya["isi"]),
+        Paragraph("2. Data", gaya["h2"]),
+        Paragraph(f"Sumber publik tanpa kunci API: Open-Meteo Marine (gelombang, reanalisis ERA5-Ocean dan prakiraan), Open-Meteo "
+                  f"Historical Weather (angin, arah angin, hujan, reanalisis ERA5), dan Open-Meteo Forecast (prakiraan 7 hari); "
+                  f"lisensi CC BY 4.0. Titik pengamatan: {m['lokasi']}. Rentang: {tgl(m['data_awal'])} s.d. {tgl(m['data_sampai'])}, "
+                  f"{m['hari_kondisi']:,} hari kondisi harian. Ambang keselamatan: BMKG, risiko pelayaran perahu nelayan pada angin "
+                  f"lebih dari 15 knot dan gelombang di atas 1,25 m.".replace(",", "."), gaya["isi"]),
+        Paragraph("Database DuckDB berlapis dua: staging (teks apa adanya) dan tabel bersih (kalender, musim, ambang, laut_harian, "
+                  "cuaca_harian, kondisi_harian, prakiraan_harian). Pemeriksaan mutu (sql/mutu.sql) menghentikan pembaruan bila ada "
+                  "tanggal ganda, nilai bukan angka, nilai di luar rentang, nilai kosong lebih dari 2%, atau lebih dari 7 hari hilang.", gaya["isi"]),
+        tabel([["Pemeriksaan", "Jumlah"]] + [[r["pemeriksaan"], n(r["jumlah"], 0)] for r in D["mutu"]], [11 * cm, 3 * cm]),
+        Paragraph("3. Deskriptif: apa yang terjadi", gaya["h2"]),
+        Paragraph(f"{n(R['persen'], 0)}% hari ({n(R['laik'], 0)} dari {n(R['hari'], 0)}) berstatus laik. Rentetan tidak laik terpanjang "
+                  f"{R['d3']['lama_hari']} hari ({tgl(R['d3']['mulai'])} s.d. {tgl(R['d3']['selesai'])}). Gelombang tertinggi "
+                  f"{n(R['d4']['gelombang_maks_m'], 2)} m pada {tgl(R['d4']['tanggal'])}. Query D1-D5 ada di sql/deskriptif.", gaya["isi"]),
+        Paragraph("4. Diagnostik: mengapa", gaya["h2"]),
+        tabel([["Musim", "Hari", "Laik (%)", "Waspada (%)", "Bahaya (%)", "Gelombang maks rata-rata (m)", "Angin maks rata-rata (kn)"]] +
+              [[r["musim"], r["hari"], n(r["persen_laik"]), n(r["persen_waspada"]), n(r["persen_bahaya"]), n(r["gelombang_maks_rata_m"], 2), n(r["angin_maks_rata_kn"])]
+               for r in q["G1-musim"]], [2.4 * cm, 1.4 * cm, 1.8 * cm, 2 * cm, 1.8 * cm, 3 * cm, 3 * cm]),
+        Spacer(1, 4),
+        Paragraph(f"Musim angin menjelaskan hampir seluruh hari tidak laik (G1). Dari {tot['total_tidak_laik']} hari tidak laik, "
+                  f"{tot['hanya_angin']} karena angin saja, {tot['hanya_gelombang']} karena gelombang saja, dan {tot['keduanya']} karena "
+                  f"keduanya (G3), jadi angin adalah penghalang yang paling sering. Hari tidak laik terkumpul saat angin dominan dari "
+                  f"barat (G2).", gaya["isi"]),
+        Paragraph("5. Prediktif: berapa hari laik minggu ini", gaya["h2"]),
+        Paragraph("Pada Senin, data reanalisis lengkap baru tersedia sampai dua minggu sebelumnya. Tiga metode dibandingkan pada "
+                  "pembagian waktu latih, validasi (memilih metode), dan uji (hanya dilaporkan).", gaya["isi"]),
+        tabel([["Metode", "MAE uji (hari)", "RMSE uji (hari)", "Tepat +-1 hari", "Dipilih pada validasi"]] +
+              [[k, n(v["mae_hari"], 2), n(v["rmse_hari"], 2), n(v["persen_tepat_pm1_hari"], 0) + "%", "ya" if v["terpilih"] else ""] for k, v in u.items()],
+              [3.5 * cm, 2.8 * cm, 2.8 * cm, 2.8 * cm, 3.5 * cm]),
+        Spacer(1, 4),
+        Paragraph("Karena sebagian besar minggu bernilai 7 hari laik, semua metode tampak tepat; perbedaannya hanya terlihat pada "
+                  "musim Barat. Untuk jadwal harian minggu berjalan, sistem memakai prakiraan harian Open-Meteo, dan prakiraan itu "
+                  "diarsipkan setiap minggu (data/arsip) agar ketepatannya bisa dinilai kemudian.", gaya["isi"]),
+        Paragraph("6. Preskriptif: jadwal dan solar", gaya["h2"]),
+        Paragraph("Aturan harian: Laik berarti melaut, Waspada berarti hanya bila perlu (dekat pantai, berombongan, pantau BMKG), "
+                  "Bahaya berarti tidak melaut. Solar disiapkan untuk jumlah hari Laik. Uji aturan pada 52 minggu uji, bila "
+                  "prakiraan harian belum tersedia:", gaya["isi"]),
+        tabel([["Aturan", "Kelebihan (hari trip)", "Kekurangan (hari trip)", "Selisih per minggu"]] +
+              [[r["aturan"], r["kelebihan_hari_trip"], r["kekurangan_hari_trip"], n(r["rata_selisih_per_minggu"], 2)] for r in ua],
+              [6.5 * cm, 3 * cm, 3 * cm, 3 * cm]),
+        Spacer(1, 4),
+        Paragraph("Hasil uji ini jujur: di luar musim Barat, menyiapkan solar untuk 7 hari hampir selalu benar, sehingga nilai "
+                  "MelautPekan terutama ada pada Desember-Maret, ketika hari tidak laik muncul dan prakiraan harian menentukan "
+                  "hari mana yang dilewati.", gaya["isi"]),
+        Paragraph("7. Sistem yang berjalan sendiri", gaya["h2"]),
+        Paragraph("GitHub Actions menjalankan etl/perbarui.py setiap Senin 05.00 WIB: ambil data, cek mutu, bangun ulang database, "
+                  "8 query, evaluasi ulang model (beralih ke pembanding bila metode terpilih kalah pada 8 catatan terakhir), jadwal, "
+                  "ekspor dasbor, PDF ini, dan satu baris di log/pembaruan.md.", gaya["isi"]),
+        Paragraph("8. Keterbatasan", gaya["h2"]),
+        Paragraph("Resolusi data gelombang kasar dan akurasinya terbatas di pesisir; ambang BMKG adalah imbauan umum, bukan batas "
+                  "untuk setiap perahu; belum ada validasi lapangan dengan nelayan; liter per trip tidak diketahui dan harus diisi "
+                  "pengguna. Langkah berikutnya: wawancara nelayan Tambak Lorok untuk mencocokkan status dengan pengalaman mereka.", gaya["isi"]),
+    ]
+    doc.build(isi, onFirstPage=kaki, onLaterPages=kaki)
+
+
+def slide(D, R):
+    ukuran = landscape(A4)
+    doc = SimpleDocTemplate(str(OUT / "slide.pdf"), pagesize=ukuran, leftMargin=2 * cm, rightMargin=2 * cm,
+                            topMargin=1.8 * cm, bottomMargin=1.8 * cm, title="Slide MelautPekan")
+    h, g1, tot, u = R["hit"], R["g1"], R["tot"], R["uji"]
+    pilih = D["metode_terpilih"]
     s = []
-    s += hal("HargaPekan", Paragraph("Saran belanja bahan baku tiap Senin untuk warung makan di Kota Semarang", P), Spacer(1, 30),
-             Paragraph("Kelompok 11 Lab Sains Data · Bisnis Digital FEB Undip<br/>Della Selviana · Keyra Anantasya P · Augustinus Giovanni", P))
-    s += hal("1. Pengguna dan keputusan", Paragraph("<b>Pengguna</b>: pemilik warung makan sekitar Undip Tembalang yang belanja sendiri ke pasar.", P), Spacer(1, 8),
-             Paragraph("<b>Keputusan tiap Senin</b>: berapa kg cabai, bawang merah, bawang putih, telur, dan minyak goreng yang dibeli: (A) stok lebih banyak, "
-                       "(B) seperlunya, (C) tunda sebagian.", P))
-    s += hal("2. Data dan database", Paragraph(f"PIHPS Bank Indonesia, Kota Semarang: <b>{MUTU[1]:,}</b> nilai harga harian, 21 komoditas, Jan 2024–{tgl(META['data_sampai'])}".replace(",", "."), P),
-             Paragraph("Open-Meteo/ERA5 (hujan), SKB 3 Menteri (libur), NMSU/USDA FoodKeeper (daya simpan)", P), Spacer(1, 8),
-             Paragraph(f"DuckDB dibangun ulang dari nol dengan satu perintah. Mutu: {MUTU[3]} nilai kosong dibuang, {MUTU[10]} ejaan disatukan, {MUTU[8]} lonjakan dibiarkan.", P))
-    s += hal("3. Apa yang terjadi", tabel([["Bahan", "Minggu terakhir", "vs 52 minggu"]] + [[b, rp(D5[b]["harga_minggu_terakhir"]), pct(D5[b]["selisih_persen"])] for b in D5],
-                                         [8 * cm, 6 * cm, 6 * cm]),
-             Spacer(1, 8), Paragraph(f"Cabai berubah rata-rata {pct(D3[0]['rata_perubahan_absolut_persen'], tanda=False)} per minggu.", P))
-    s += hal("4. Mengapa", Paragraph(f"Menjelang hari besar cabai naik <b>{pct(c_naik['rata_perubahan_persen'])}</b>/minggu vs {pct(c_biasa['rata_perubahan_persen'])} minggu biasa (G1).", P),
-             Paragraph(f"Setelah 2 minggu basah cabai {pct(g2('Cabai merah keriting', '3 basah')['rata_perubahan_persen'])}/minggu vs {pct(g2('Cabai merah keriting', '1 kering')['rata_perubahan_persen'])} saat kering (G2).", P),
-             Paragraph("Keduanya tumpang-tindih (Natal–Imlek di musim hujan): belum tentu sebab.", S))
-    s += hal("5. Minggu depan", tabel([["Bahan", "MAE baseline", "MAE regresi", "Dipakai"]] +
-                                      [[ev(k, "naif")["bahan"], rp(ev(k, "naif")["mae_rp"]), rp(ev(k, "regresi")["mae_rp"]),
-                                        "regresi" if float(ev(k, "regresi")["mae_rp"]) < float(ev(k, "naif")["mae_rp"]) else "baseline"] for k in ("BMS", "TAR", "CMK", "BPS", "MGC")],
-                                      [8 * cm, 5 * cm, 5 * cm, 5 * cm]),
-             Paragraph("Uji Jul–Nov 2026, tidak dipakai melatih. Kalah 2 minggu beruntun → beralih ke baseline.", S))
-    s += hal("6. Saran belanja", Paragraph(f"Senin {tgl(minggu_keputusan)}: <b>beli seperlunya</b> kelima bahan; perkiraan {rp(total)}, siapkan anggaran {rp(anggaran)}.", P),
-             Paragraph(f"Uji aturan stok pada harga harian Jul–Nov 2026: hemat {pct(hemat_min, 2)} s.d. {pct(hemat_maks, 2)}. Menimbun hampir tidak menghemat; cabai hanya tahan 7 hari.", P))
-    s += hal("7. Sistem berjalan sendiri", Paragraph("GitHub Actions tiap Senin 06.00 WIB: ambil data → cek mutu → bangun database → 8 query → evaluasi ulang → saran → dasbor → log.", P),
-             Paragraph("Dasbor web membaca database di browser; alur langganan sampai kuitansi.", P),
-             Paragraph("dellaslvn.github.io/LabSainsData_Kelompok11/dasbor/", S))
-    s += hal("8. Kapan alternatif lebih baik", Paragraph("Hanya butuh harga hari ini → situs/aplikasi PIHPS (gratis).", P), Paragraph("Belanja ke pemasok kontrak → harga pasar tidak relevan.", P),
-             Paragraph("Butuh stok dan kasir → aplikasi kasir (mis. majoo Starter Rp249.000/bulan, dicek 4 Des 2026).", P))
-    s += [Paragraph("9. Pembagian kerja", T), Spacer(1, 10), tabel([["Anggota", "Bagian"], ["Della Selviana", "Data, ETL, mutu data, query"],
-                                                                    ["Keyra Anantasya P", "Model prediktif dan evaluasi ulang"], ["Augustinus Giovanni", "Preskriptif, dasbor, memo"]],
-                                                                   [9 * cm, W - 9 * cm])]
-    doc.build(s)
+
+    def hal(judul, *butir, extra=None):
+        s.append(Paragraph(judul, gaya["slj"]))
+        for b in butir:
+            s.append(Paragraph(b, gaya["sli"]))
+        if extra is not None:
+            s.append(Spacer(1, 6))
+            s.append(extra)
+        s.append(PageBreak())
+
+    hal("MelautPekan", "Jadwal melaut mingguan untuk nelayan perahu kecil di pesisir Kota Semarang",
+        f"Kelompok 11 Lab Sains Data, Bisnis Digital FEB Undip<br/>{ANGGOTA}", f"Data s.d. {tgl(D['meta']['data_sampai'])}")
+    hal("Pengguna dan keputusan", "Nelayan perahu kecil dan KUB nelayan di Tambak Lorok dan Mangunharjo.",
+        "Setiap Senin pagi: hari apa saja melaut minggu ini, dan berapa hari solar yang disiapkan?",
+        "Salah memutuskan: berangkat pada hari berbahaya, atau membeli solar untuk trip yang batal.")
+    hal("Data", "Open-Meteo Marine dan Historical Weather (ERA5, ERA5-Ocean), prakiraan 7 hari; CC BY 4.0, tanpa kunci API.",
+        f"{D['meta']['hari_kondisi']:,} hari kondisi harian sejak {tgl(D['meta']['data_awal'])}.".replace(",", "."),
+        "Ambang BMKG perahu nelayan: angin lebih dari 15 knot, gelombang di atas 1,25 m.")
+    hal("Apa yang terjadi", f"{n(R['persen'], 0)}% hari berstatus laik.",
+        f"Rentetan tidak laik terpanjang {R['d3']['lama_hari']} hari ({tgl(R['d3']['mulai'])}).",
+        f"Gelombang tertinggi {n(R['d4']['gelombang_maks_m'], 2)} m ({tgl(R['d4']['tanggal'])}).")
+    hal("Mengapa", f"Musim Barat: {n(g1['Barat']['persen_laik'], 0)}% hari laik; musim Timur: {n(g1['Timur']['persen_laik'], 0)}%.",
+        f"Penyebab hari tidak laik: angin saja {tot['hanya_angin']}, gelombang saja {tot['hanya_gelombang']}, keduanya {tot['keduanya']}.",
+        "Hari buruk datang bersama angin dari barat.")
+    hal("Seberapa tepat", f"Metode dipilih pada validasi: {pilih}.",
+        "MAE uji: " + ", ".join(f"{k} {n(v['mae_hari'], 2)} hari" for k, v in u.items()) + ".",
+        "Sebagian besar minggu bernilai 7 hari laik; perbedaan metode terlihat pada musim Barat.")
+    hal("Jadwal minggu ini", f"{h['Laik']} hari laik, {h['Waspada']} waspada, {h['Bahaya']} bahaya. Siapkan solar untuk {h['Laik']} hari trip.",
+        extra=jadwal_tabel(R, [5 * cm, 3.5 * cm, 3.5 * cm, 2.5 * cm, 10 * cm]))
+    hal("Sistem berjalan sendiri", "GitHub Actions setiap Senin 05.00 WIB: ambil data, cek mutu, database, 8 query, evaluasi ulang, jadwal, dasbor, PDF, log.",
+        "Dasbor: dellaslvn.github.io/LabSainsData_Kelompok11/dasbor/ dengan alur langganan sampai kuitansi.")
+    hal("Kapan berguna, kapan tidak", "Paling berguna Desember-Maret, saat hari tidak laik muncul.",
+        "Di luar musim itu, hampir semua hari laik; pembanding sederhana sudah cukup.",
+        "Selalu dahulukan peringatan dini resmi BMKG.")
+    s.append(Paragraph("Pembagian kerja", gaya["slj"]))
+    s.append(Paragraph("Della: data, database, ETL, mutu, query, pembaruan otomatis.", gaya["sli"]))
+    s.append(Paragraph("Keyra: model prediktif dan evaluasi ulang.", gaya["sli"]))
+    s.append(Paragraph("Augustinus: preskriptif, dasbor, memo, dan slide.", gaya["sli"]))
+    doc.build(s, onFirstPage=kaki, onLaterPages=kaki)
+
+
+def jalankan(D: dict | None = None):
+    if D is None:
+        D = json.loads((AKAR / "dasbor" / "data" / "dasbor.json").read_text(encoding="utf-8"))
+    OUT.mkdir(exist_ok=True)
+    R = ringkasan(D)
+    memo(D, R)
+    laporan(D, R)
+    slide(D, R)
+    print("PDF dibuat: memo-keputusan.pdf, laporan-akhir.pdf, slide.pdf")
 
 
 if __name__ == "__main__":
-    memo()
-    laporan()
-    slide()
-    print("PDF dibuat di", OUT)
+    jalankan()

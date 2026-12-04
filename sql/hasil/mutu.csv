@@ -1,15 +1,12 @@
-no,jenis,temuan,jumlah
-1,jumlah baris,baris di stg_harga sebelum dibersihkan,16065
-2,baris ganda,kombinasi tanggal + komoditas yang muncul lebih dari sekali (kelebihan baris),0
-3,nilai kosong,"harga berisi ""-"" atau kosong",504
-4,nilai kosong,tanggal yang seluruh komoditasnya kosong (pasar tidak tercatat),24
-5,nilai janggal,"harga bukan angka setelah pemisah ribuan dibuang (selain ""-"")",0
-6,nilai janggal,harga nol atau negatif,0
-7,nilai janggal,tanggal di luar rentang 1 Jan 2024 sampai hari ini,0
-8,nilai janggal,"lonjakan harian lebih dari 30% pada 5 bahan dipantau (dibiarkan, lihat laporan)",7
-9,ejaan berbeda,baris dengan nama komoditas berspasi berlebih,765
-10,ejaan berbeda,nama komoditas berspasi berlebih (jumlah nama unik),1
-11,ejaan berbeda,nama komoditas yang tidak cocok dengan tabel komoditas setelah TRIM,0
-12,kelengkapan,"hari kerja (Senin-Jumat, bukan libur SKB) tanpa data harga sama sekali",6
-13,kelengkapan,tanggal libur nasional/cuti bersama yang tetap memiliki data harga,47
-14,nilai kosong,hari tanpa angka curah hujan di stg_cuaca,0
+no,pemeriksaan,jumlah
+1,Baris laut (staging),2524
+2,Baris cuaca (staging),2524
+3,Tanggal laut ganda,0
+4,Tanggal cuaca ganda,0
+5,Tanggal tidak sah,0
+6,Gelombang kosong,0
+7,Angin kosong,0
+8,Nilai bukan angka,0
+9,Nilai di luar rentang wajar,0
+10,Hari hilang di rentang laut,0
+11,Tanggal laut tanpa pasangan cuaca,0

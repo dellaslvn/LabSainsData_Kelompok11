@@ -1,31 +1,42 @@
 # Laporan Mutu Data
 
-Pemeriksaan dijalankan oleh `sql/mutu.sql` pada tabel staging sebelum dibersihkan (hasil: [sql/hasil/mutu.csv](sql/hasil/mutu.csv)). Pembersihan dilakukan oleh `etl/bersihkan.sql`, tanpa mengedit CSV sumber. Angka di bawah dari pembangunan ulang 4 Desember 2026 (data s.d. 4 Desember 2026).
+Dibuat otomatis oleh `etl/perbarui.py` pada 2026-12-04 15:13 WIB dari `sql/mutu.sql`
+(hasil lengkap: `sql/hasil/mutu.csv`). Rentang data kondisi harian: 2020-01-01 s.d. 2026-11-28.
 
-## Jumlah baris
-| Tabel | Sebelum dibersihkan | Sesudah dibersihkan |
+## Pemeriksaan pada staging
+| No | Pemeriksaan | Jumlah |
 |---|---|---|
-| Harga (stg_harga → harga_harian) | 16.065 | 15.561 |
-| Cuaca (stg_cuaca → cuaca_harian) | 1.063 | 1.063 |
-| Libur (stg_libur → kalender) | 80 tanggal libur | 1.127 tanggal kalender, 80 di antaranya libur |
-| Komoditas | 21 | 21 |
+| 1 | Baris laut (staging) | 2.524 |
+| 2 | Baris cuaca (staging) | 2.524 |
+| 3 | Tanggal laut ganda | 0 |
+| 4 | Tanggal cuaca ganda | 0 |
+| 5 | Tanggal tidak sah | 0 |
+| 6 | Gelombang kosong | 0 |
+| 7 | Angin kosong | 0 |
+| 8 | Nilai bukan angka | 0 |
+| 9 | Nilai di luar rentang wajar | 0 |
+| 10 | Hari hilang di rentang laut | 0 |
+| 11 | Tanggal laut tanpa pasangan cuaca | 0 |
 
-Selisih harga 16.065 − 15.561 = 504 baris, seluruhnya nilai kosong "-".
+## Sebelum dan sesudah dibersihkan
+| Tabel | Baris |
+|---|---|
+| stg_laut | 2524 |
+| stg_cuaca | 2524 |
+| stg_prakiraan | 14 |
+| laut_harian | 2524 |
+| cuaca_harian | 2524 |
+| kondisi_harian | 2524 |
+| prakiraan_harian | 14 |
 
-## Temuan dan penanganan
-| Masalah | Temuan | Penanganan |
-|---|---|---|
-| Baris ganda | 0 kombinasi tanggal + komoditas ganda | Tetap dijaga: `QUALIFY ROW_NUMBER()` mengambil ekspor terbaru bila pembaruan berikutnya menimpa tanggal yang sama |
-| Nilai kosong | 504 harga berisi "-"; 24 tanggal yang seluruh komoditasnya kosong (sebagian besar libur, mis. 1 Jan 2024, 10–11 Apr 2024, 16 Jan 2026) | Dibuang; bukan harga nol. Rata-rata mingguan dihitung dari hari yang tercatat saja |
-| Nilai janggal: bukan angka, nol/negatif, tanggal di luar rentang | 0, 0, 0 | Tidak ada tindakan |
-| Nilai janggal: lonjakan harian > 30% pada lima bahan dipantau | 7 kejadian (mis. cabai merah keriting +39,9% pada 27 Des 2024 menjelang Natal) | **Dibiarkan**: lonjakan wajar untuk cabai dan tercermin di sumber resmi; justru dianalisis di D4 dan G1 |
-| Ejaan berbeda | 1 nama berspasi berlebih (`"Cabai Merah Keriting "`) pada 765 baris | Disatukan dengan `TRIM()` lalu dipetakan ke `kode_komoditas` CMK. Setelah TRIM, 0 nama tak dikenal |
-| Format angka | Harga ditulis dengan pemisah ribuan koma ("62,500") | Koma dibuang lalu diubah ke INTEGER |
-| Kelengkapan | 6 hari kerja (Senin–Jumat, bukan libur SKB) tanpa data; 47 tanggal libur/cuti bersama tetap memiliki harga | Dibiarkan dan dicatat; libur tidak menutup semua pasar |
-| Cuaca kosong | 0 hari | — |
+## Aturan pembersihan (`etl/bersihkan.sql`)
+1. Teks diubah ke angka dengan `TRY_CAST`; nilai yang gagal menjadi kosong dan barisnya dibuang bila nilai utama
+   (gelombang atau angin) kosong.
+2. Tanggal ganda diambil satu.
+3. Nilai di luar rentang wajar dibuang: gelombang di luar 0-15 m, angin di luar 0-150 knot, hujan negatif.
+4. Tabel `kondisi_harian` hanya memuat tanggal yang punya data laut dan cuaca sekaligus.
+5. CSV di `data/sumber/` tidak pernah diedit; semua perubahan terjadi di database.
 
-## Pengecekan manual satu angka
-Harga rata-rata cabai merah keriting minggu 30 Nov 2026 di D5 = Rp57.000. Dicek dari CSV sumber: 52.000 (30/11), 53.250 (1/12), 57.250 (2/12), 60.000 (3/12), 62.500 (4/12); jumlah 285.000 ÷ 5 = 57.000. Cocok.
-
-## Batas mutu untuk pembaruan otomatis
-`etl/perbarui.py` berhenti dan menulis PERINGATAN di `log/pembaruan.md` bila: baris ganda > 0, nama komoditas tak dikenal > 0, harga bukan angka > 0, atau nilai kosong > 5%.
+## Batas yang menghentikan pembaruan (`etl/perbarui.py`)
+Tanggal ganda 0, tanggal tidak sah 0, nilai bukan angka 0, nilai di luar rentang 0, nilai kosong paling banyak 2%,
+hari hilang paling banyak 7. Bila dilanggar, dasbor tidak diperbarui dan `log/pembaruan.md` mencatat PERINGATAN.

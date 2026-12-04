@@ -1,44 +1,31 @@
 # Kamus Data
 
-Berkas sumber ada di `data/sumber/`; potongan kecil di `data/sampel/`. Kolom pribadi: tidak ada.
+Database: `melautpekan.duckdb` (dibangun ulang oleh `etl/muat.py`, tidak di-commit). Skema lengkap: [skema/skema.sql](skema/skema.sql), diagram: [skema/erd.md](skema/erd.md).
 
-## harga_pihps_semarang.csv (sumber: PIHPS Nasional, BI)
-| Kolom | Tipe | Arti | Contoh |
+## Berkas sumber (`data/sumber/`)
+| Berkas | Kolom | Satuan | Asal |
 |---|---|---|---|
-| tanggal | tanggal (YYYY-MM-DD) | hari pencatatan harga | 2026-12-04 |
-| no_komoditas | teks | nomor urut komoditas di tabel PIHPS | 14 |
-| nama_komoditas | teks | nama komoditas persis dari PIHPS (bisa berspasi berlebih) | `Cabai Merah Keriting ` |
-| harga_teks | teks | harga rata-rata pasar tradisional Kota Semarang per kg, pemisah ribuan koma; `-` bila tidak tercatat | 62,500 |
-| diambil_pada | teks | waktu pengambilan oleh `etl/ambil.py` (WIB) | 2026-12-04 12:43 |
+| `laut_semarang.csv` | tanggal, gelombang_maks_m, gelombang_angin_maks_m, alun_maks_m, periode_gelombang_maks_s, arah_gelombang_derajat | m, m, m, detik, derajat | Open-Meteo Marine, ERA5-Ocean (`wave_height_max` dst.) |
+| `cuaca_laut_semarang.csv` | tanggal, angin_maks_kn, hembusan_maks_kn, arah_angin_derajat, hujan_mm | knot, knot, derajat (asal angin), mm | Open-Meteo Historical Weather, ERA5 |
+| `prakiraan_semarang.csv` | gabungan kolom di atas + dibuat_pada | sama | Open-Meteo Marine dan Forecast, 7 hari lalu s.d. 7 hari ke depan |
+| `data/arsip/arsip_prakiraan.csv` | sama dengan prakiraan | sama | Arsip mingguan prakiraan |
 
-## cuaca_semarang.csv (sumber: Open-Meteo, ERA5)
-| Kolom | Tipe | Arti | Contoh |
-|---|---|---|---|
-| tanggal | tanggal | hari | 2026-11-28 |
-| curah_hujan_mm | desimal | total curah hujan harian (mm) | 9.7 |
-| suhu_maks_c | desimal | suhu maksimum 2 m (°C) | 32.8 |
+## Tabel bersih
+| Tabel | Kunci | Isi |
+|---|---|---|
+| `ambang` | jenis_kapal | Ambang BMKG: perahu nelayan angin 15 knot, gelombang 1,25 m |
+| `musim` | bulan | Nama musim angin per bulan |
+| `kalender` | tanggal | tahun, bulan, minggu_mulai (Senin), hari_ke (1 = Senin) |
+| `laut_harian` | tanggal | Gelombang harian bersih |
+| `cuaca_harian` | tanggal | Angin dan hujan harian bersih |
+| `kondisi_harian` | tanggal | gelombang_maks_m, angin_maks_kn, hujan_mm, arah_angin_derajat, angin_lewat, gelombang_lewat, status |
+| `prakiraan_harian` | tanggal | Prakiraan dengan status yang dihitung dengan ambang yang sama |
 
-## kalender_libur.csv (sumber: SKB 3 Menteri)
-| Kolom | Tipe | Arti | Contoh |
-|---|---|---|---|
-| tanggal | tanggal | tanggal libur | 2026-12-25 |
-| jenis | teks | `libur_nasional` atau `cuti_bersama` | libur_nasional |
-| keterangan | teks | nama hari libur | Kelahiran Yesus Kristus (Hari Natal) |
-| hari_besar | teks | penanda hari besar untuk analisis (idulfitri, iduladha, natal, imlek, tahun_baru) | natal |
-| dasar_hukum | teks | nomor SKB | SKB 1497/2025; 2/2025; 5/2025 |
-| sumber_url | teks | halaman tempat tanggal dicek | https://... |
+## Definisi status
+| Status | Syarat | Saran |
+|---|---|---|
+| Laik | angin_maks_kn ≤ 15 dan gelombang_maks_m ≤ 1,25 | Melaut |
+| Waspada | salah satu melewati ambang | Hanya bila perlu: dekat pantai, berombongan, pantau peringatan BMKG |
+| Bahaya | keduanya melewati ambang | Jangan melaut |
 
-## komoditas.csv (referensi buatan kelompok)
-| Kolom | Tipe | Arti | Contoh |
-|---|---|---|---|
-| kode_komoditas | teks | kode singkat buatan kelompok, kunci utama | CMK |
-| nama_pihps | teks | nama di PIHPS setelah TRIM, kunci untuk menyatukan ejaan | Cabai Merah Keriting |
-| nama | teks | nama tampilan | Cabai merah keriting |
-| kategori | teks | kategori PIHPS | Cabai Merah |
-| satuan | teks | satuan harga | kg |
-| dipantau | boolean | termasuk lima bahan yang dianalisis | true |
-| daya_simpan_hari | bilangan | batas hari bahan layak disimpan (batasan preskriptif) | 7 |
-| cara_simpan | teks | cara simpan yang diasumsikan | kulkas dalam kantong kertas |
-| sumber_daya_simpan | teks | rujukan angka daya simpan | NMSU Extension Guide E-118 ... |
-
-Tabel database hasil pembersihan dijelaskan di [skema/erd.md](skema/erd.md).
+"Hari laik per minggu" = jumlah hari berstatus Laik pada Senin–Minggu, hanya untuk minggu dengan 7 hari data.

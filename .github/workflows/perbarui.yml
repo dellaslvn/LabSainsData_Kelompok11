@@ -2,16 +2,17 @@ name: perbarui-data
 
 on:
   schedule:
-    - cron: "0 23 * * 0"     # Minggu 23.00 UTC = Senin 06.00 WIB
+    - cron: "0 22 * * 0"     # Minggu 22.00 UTC = Senin 05.00 WIB, sebelum nelayan berangkat
   workflow_dispatch:          # tombol "Run workflow" di tab Actions
   push:
-    branches: [main, tugas-final]
+    branches: [main, melautpekan]
     paths:
       - "etl/**"
       - "model/**"
       - "preskriptif/**"
-      - "sql/**"
+      - "sql/**/*.sql"
       - "skema/**"
+      - "laporan/buat_pdf.py"
       - ".github/workflows/perbarui.yml"
 
 permissions:
@@ -31,13 +32,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Ambil data, muat, cek mutu, evaluasi ulang, ekspor dasbor
+      - name: Ambil data, muat, cek mutu, model, jadwal, ekspor dasbor, PDF
         run: python etl/perbarui.py
       - name: Simpan hasil ke repo
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for d in data/sumber log model preskriptif sql/hasil dasbor/data; do [ -e "$d" ] && git add "$d"; done
+          for d in data/sumber data/arsip log model preskriptif sql/hasil dasbor/data laporan laporan-mutu-data.md; do [ -e "$d" ] && git add "$d"; done
           git commit -m "Pembaruan data otomatis $(TZ=Asia/Jakarta date '+%Y-%m-%d %H:%M') WIB" || echo "tidak ada perubahan"
           git pull --rebase origin "${GITHUB_REF_NAME}" || true
           git push origin "HEAD:${GITHUB_REF_NAME}"

@@ -1,27 +1,25 @@
-/* Pengaturan dasbor HargaPekan. Tidak ada kunci rahasia di berkas ini.
+/* Pengaturan dasbor MelautPekan. Tidak ada kunci rahasia di berkas ini.
    Isi nomor WhatsApp dan tujuan pembayaran tim sebelum menerima pelanggan sungguhan. */
 window.CONFIG = {
-  product: "HargaPekan",
+  produk: "MelautPekan",
   waNumber: "",            // nomor WhatsApp tim, kode negara tanpa +, contoh "6281234567890"
   pembayaran: {
-    // Tujuan pembayaran milik tim. Biarkan kosong bila belum ada; halaman pembayaran akan memberi tahu.
-    qrisGambar: "",        // URL gambar QRIS statis usaha (mis. "img/qris.png")
+    qrisGambar: "",        // URL gambar QRIS statis usaha, mis. "img/qris.png"
     bank: "",              // contoh "BRI"
     noRekening: "",
     atasNama: ""
   },
-  metaPixelId: "",
-  ga4Id: "",
 
-  /* Kebutuhan per minggu contoh warung makan kecil (kg). Pengguna bisa mengubahnya di menu Saran belanja. */
-  kebutuhanAwal: { CMK: 3, BMS: 4, BPS: 2, TAR: 10, MGC: 8 },
+  /* Nilai awal kalkulator solar. Liter per trip berbeda tiap perahu: ini hanya isian awal, ubah di dasbor. */
+  literPerTripAwal: 10,
 
-  /* Harga usulan kelompok (belum diuji ke pasar) */
-  plans: [
-    { id: "gratis", name: "Pantau", price: 0, period: "", items: ["Harga 5 bahan dan grafik mingguan", "Perkiraan harga 2 minggu", "Saran belanja minggu ini"] },
-    { id: "dapur", name: "Dapur", price: 25000, period: "/bulan", featured: true,
-      items: ["Semua fitur Pantau", "Rencana belanja tersimpan dan unduh CSV", "Pengingat saran tiap Senin via WhatsApp"] },
-    { id: "katering", name: "Katering", price: 69000, period: "/bulan",
-      items: ["Semua fitur Dapur", "Hingga 3 lokasi dapur", "Rekap bulanan biaya bahan"] }
+  /* Harga usulan kelompok, belum diuji ke calon pengguna */
+  paket: [
+    { id: "pantau", nama: "Pantau", harga: 0, periode: "",
+      isi: ["Jadwal 7 hari di dasbor", "Riwayat dan penyebab hari buruk", "Kalkulator solar"] },
+    { id: "kabar", nama: "Kabar Senin", harga: 10000, periode: "/bulan per perahu", unggulan: true,
+      isi: ["Semua fitur Pantau", "Jadwal dikirim ke WhatsApp tiap Senin 05.00 WIB", "Unduh jadwal (CSV) dan cetak"] },
+    { id: "kub", nama: "Kelompok (KUB)", harga: 50000, periode: "/bulan",
+      isi: ["Semua fitur Kabar Senin", "Hingga 15 perahu dalam satu kelompok", "Rekap bulanan hari melaut dan solar"] }
   ]
 };

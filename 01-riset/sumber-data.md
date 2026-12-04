@@ -1,20 +1,21 @@
-# Inventaris Sumber Data
+# Sumber Data
 
-Semua tautan dibuka dan dicek langsung oleh kelompok pada 4 Desember 2026. Tidak ada data pribadi pada sumber yang dipakai.
+Dicek 4 Desember 2026. Semua sumber publik; tidak ada data pribadi.
 
-| No | Sumber | Penerbit | Cara mengambil | Lisensi atau izin | Frekuensi | Baris yang diambil | Data pribadi |
-|---|---|---|---|---|---|---|---|
-| 1 | [PIHPS Nasional](https://www.bi.go.id/hargapangan) – harga pasar tradisional Kota Semarang (Jawa Tengah), 21 komoditas | Bank Indonesia | `etl/ambil.py` memanggil endpoint JSON halaman Tabel Harga (`/WebSite/TabelHarga/GetGridDataDaerah`, provinsi 14, kab/kota 35, jenis pasar 1, laporan harian), satu permintaan per bulan dengan jeda 2 detik | Data publik; sumber dicantumkan di dasbor dan laporan; tidak berafiliasi dengan BI | Harian (hari kerja) | 16.065 nilai (765 tanggal × 21 komoditas), 1 Jan 2024–4 Des 2026 | Tidak ada |
-| 2 | [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) – curah hujan dan suhu harian titik Kota Semarang (-6,9932; 110,4203) | Open-Meteo, data reanalisis ERA5 (Copernicus/ECMWF) | `etl/ambil.py`, satu permintaan | CC BY 4.0, wajib atribusi | Harian, jeda ±5 hari | 1.063 hari | Tidak ada |
-| 3 | SKB 3 Menteri tentang Hari Libur Nasional dan Cuti Bersama 2024 (855/2023; 3/2023; 4/2023), 2025 (1017/2024; 2/2024; 2/2024, diubah 933/2025; 1/2025; 3/2025), 2026 (1497/2025; 2/2025; 5/2025) | Kemenag, Kemnaker, KemenPANRB | Disalin manual ke `data/sumber/kalender_libur.csv`; tiap baris memuat URL sumbernya (setkab.go.id, kemenkopmk.go.id, dan detik.com yang mengutip lampiran SKB) | Dokumen publik | Tahunan | 80 tanggal | Tidak ada |
-| 4 | Panduan penyimpanan pangan [NMSU Extension Guide E-118](https://pubs.nmsu.edu/_e/E118/) yang mengacu ke USDA FoodKeeper | New Mexico State University | Disalin manual ke kolom `daya_simpan_hari` di `data/sumber/komoditas.csv` | Publik | Tetap | 5 nilai | Tidak ada |
+| Sumber | Isi yang dipakai | Rentang dan frekuensi | Lisensi dan syarat | Cara ambil |
+|---|---|---|---|---|
+| [Open-Meteo Marine Weather API](https://open-meteo.com/en/docs/marine-weather-api) | Tinggi gelombang maksimum harian, gelombang angin, alun, periode, arah | Reanalisis ERA5-Ocean (Copernicus/ECMWF) sejak 1940, jeda sekitar 5 hari; prakiraan 7 hari | CC BY 4.0; tanpa kunci untuk nonkomersial | `etl/ambil.py`, model `era5_ocean`, `cell_selection=sea` |
+| [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) | Angin maksimum 10 m (knot), hembusan, arah angin dominan, hujan harian | Reanalisis ERA5, harian | CC BY 4.0 | `etl/ambil.py`, `wind_speed_unit=kn` |
+| [Open-Meteo Forecast API](https://open-meteo.com/en/docs) | Prakiraan angin dan hujan 7 hari | Diperbarui beberapa kali sehari | CC BY 4.0 | `etl/ambil.py` |
+| BMKG, peringatan dini gelombang tinggi | Ambang risiko pelayaran: perahu nelayan angin > 15 knot dan gelombang > 1,25 m | Dicantumkan pada setiap peringatan dini | Informasi publik | Dicatat di tabel `ambang` (`etl/bersihkan.sql`) |
+| Pertamina, daftar harga BBM | Solar subsidi Rp6.800 per liter (tidak berubah sejak 2 Sep 2026) | Dicek 4 Des 2026 | Informasi publik | Nilai awal kalkulator di dasbor |
+| BMKG, pembagian musim angin | Barat (Des–Feb), Peralihan I (Mar–Mei), Timur (Jun–Agu), Peralihan II (Sep–Nov) | Tetap | Informasi publik | Tabel `musim` |
 
-## Volume sumber utama
-Sumber utama (no. 1) memenuhi syarat Tugas Kecil 1: lebih dari 500 baris (16.065) dan lebih dari 24 periode (152 minggu, 35 bulan).
+Titik pengamatan: lintang −6,90, bujur 110,42 (Laut Jawa sekitar 6 km di utara Tambak Lorok). Open-Meteo memilih sel
+model terdekat; koordinat sel yang benar-benar dipakai tercatat di berkas JSON mentah (`data/mentah/`, tidak di-commit).
 
-## Sumber yang diperiksa tetapi tidak dipakai
-| Sumber | Alasan |
-|---|---|
-| Panel Harga Pangan Badan Pangan Nasional | Halaman bisa dibuka, tetapi server datanya tidak menjawab dari server GitHub Actions menurut catatan proyek lain yang mencobanya; PIHPS sudah mencukupi |
-| API BMKG prakiraan cuaca | Hanya prakiraan 3 hari, tidak ada riwayat untuk analisis diagnostik |
-| Dataset harga di Google Drive (paket R `ifpd`) | Salinan pihak ketiga; lebih baik mengambil langsung dari sumber resmi |
+## Keterbatasan
+- ERA5-Ocean beresolusi sekitar 0,5 derajat; halaman Open-Meteo menyatakan akurasi di wilayah pesisir terbatas.
+- Angin adalah angin rata-rata 10 m dari model, bukan pengukuran di perahu.
+- Prakiraan harian berasal dari model berbeda dengan riwayat (reanalisis); sejak 4 Des 2026 setiap prakiraan diarsipkan di
+  `data/arsip/arsip_prakiraan.csv` agar ketepatannya bisa dinilai.

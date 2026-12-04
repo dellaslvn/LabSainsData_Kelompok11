@@ -1,24 +1,34 @@
-"""Menjalankan semua query di sql/deskriptif dan sql/diagnostik terhadap hargapekan.duckdb
-lalu menyimpan hasilnya sebagai CSV di sql/hasil/.
+"""Menjalankan 5 query deskriptif (sql/deskriptif) dan 3 diagnostik (sql/diagnostik) terhadap
+melautpekan.duckdb, lalu menyimpan hasilnya ke sql/hasil/<nama>.csv.
 
-    python etl/jalankan_query.py
+Cara pakai:  python etl/jalankan_query.py
 """
+from __future__ import annotations
+
+import csv
 from pathlib import Path
 
 import duckdb
 
-from muat import AKAR, DB, simpan_csv
+AKAR = Path(__file__).resolve().parent.parent
 
 
-def jalankan(cetak: bool = True):
-    con = duckdb.connect(str(DB), read_only=True)
-    for folder in ("deskriptif", "diagnostik"):
-        for f in sorted((AKAR / "sql" / folder).glob("*.sql")):
-            out = AKAR / "sql" / "hasil" / f"{f.stem}.csv"
-            simpan_csv(con, f.read_text(), out)
-            if cetak:
-                print(f"{f.stem}: {sum(1 for _ in out.open()) - 1} baris -> {out.relative_to(AKAR)}")
+def jalankan(cetak: bool = True) -> dict:
+    con = duckdb.connect(str(AKAR / "melautpekan.duckdb"), read_only=True)
+    keluar = {}
+    for berkas in sorted((AKAR / "sql").glob("*/[DG]*.sql")):
+        cur = con.execute(berkas.read_text(encoding="utf-8"))
+        kolom = [d[0] for d in cur.description]
+        rows = cur.fetchall()
+        with (AKAR / "sql" / "hasil" / f"{berkas.stem}.csv").open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(kolom)
+            w.writerows(rows)
+        keluar[berkas.stem] = len(rows)
+        if cetak:
+            print(f"{berkas.stem:<42}{len(rows):>6} baris")
     con.close()
+    return keluar
 
 
 if __name__ == "__main__":
