@@ -3,66 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kelompok 11 Lab Sains Data: Tiga Layanan Berbasis Data</title>
-  <meta name="description" content="Tiga rencana usaha berbasis sains data karya Kelompok 11 Lab Sains Data, Program Studi Bisnis Digital, Universitas Diponegoro.">
+  <title>HargaPekan · Kelompok 11 Lab Sains Data Undip</title>
+  <meta name="description" content="HargaPekan: saran belanja bahan baku tiap Senin untuk warung makan di Kota Semarang, dari data harga PIHPS Bank Indonesia.">
   <link rel="stylesheet" href="products/_shared/base.css">
+  <link rel="stylesheet" href="products/hargapekan/style.css">
   <style>
-    :root { --brand: #111827; --brand-ink: #111827; --brand-soft: #f3f4f6; }
-    .p-card { display: flex; flex-direction: column; text-decoration: none; color: inherit; transition: transform .12s ease, box-shadow .12s ease; }
-    .p-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(20, 20, 40, .1); }
-    .p-card .logo-mark { margin-bottom: 14px; }
+    .p-card { display: flex; flex-direction: column; text-decoration: none; color: inherit; }
     .p-card p { flex: 1; }
-    .p-card .go { font-weight: 700; }
-    .four { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+    .fitur { display: grid; gap: 12px; margin-top: 20px; }
+    @media (min-width: 900px) { .fitur { grid-template-columns: repeat(4, 1fr); } }
   </style>
 </head>
 <body>
-  <header class="hero" style="padding-bottom:24px">
-    <div class="container">
-      <span class="eyebrow">Kelompok 11 · Lab Sains Data · Bisnis Digital Undip</span>
-      <h1>Tiga layanan berbasis sains data</h1>
-      <p class="lead">Dari 30 rencana usaha, kami memilih tiga yang memiliki keputusan pengguna yang jelas dan berulang, sumber data yang sah, serta peluang menerapkan analitik deskriptif, diagnostik, prediktif, dan preskriptif. Ketiganya dibangun sebagai versi uji coba untuk dibandingkan sebelum satu dipilih sebagai fokus utama.</p>
-    </div>
-  </header>
-
-  <section class="section" style="padding-top:16px">
-    <div class="container">
-      <div class="grid grid-3">
-        <a class="card p-card" href="products/ulasin/">
-          <span class="logo-mark" style="background:#1e3a8a">U</span>
-          <h3>Ulasin</h3>
-          <div class="four"><span class="badge">Rencana usaha no. 3</span></div>
-          <p class="muted">Dasbor analitik ulasan untuk penjual marketplace. Memisahkan sentimen, mengelompokkan keluhan ke kualitas produk, pengemasan dan pengiriman, atau pelayanan, lalu menyusun urutan perbaikan mingguan.</p>
-          <span class="go" style="color:#1e3a8a">Buka Ulasin →</span>
-        </a>
-        <a class="card p-card" href="products/hargapekan/">
-          <span class="logo-mark" style="background:#166534">H</span>
-          <h3>HargaPekan</h3>
-          <div class="four"><span class="badge">Rencana usaha no. 4</span></div>
-          <p class="muted">Pemantau harga bahan baku untuk usaha makanan. Memperkirakan arah harga cabai, bawang, telur, dan minyak goreng dua minggu ke depan, lalu menyarankan: stok sekarang, beli seperlunya, atau tunda.</p>
-          <span class="go" style="color:#166534">Buka HargaPekan →</span>
-        </a>
-        <a class="card p-card" href="products/porsipas/">
-          <span class="logo-mark" style="background:#c2410c">P</span>
-          <h3>PorsiPas</h3>
-          <div class="four"><span class="badge">Rencana usaha no. 2</span></div>
-          <p class="muted">Prakiraan porsi harian untuk warung makan dan katering sekitar kampus. Mempelajari pola hari, libur kuliah, libur nasional, dan hujan untuk menyarankan jumlah porsi per menu dengan target sisa di bawah 10%.</p>
-          <span class="go" style="color:#c2410c">Buka PorsiPas →</span>
-        </a>
+  <header class="hero"><div class="container hero-grid">
+    <div>
+      <span class="eyebrow">Kelompok 11 · Lab Sains Data · Bisnis Digital FEB Undip</span>
+      <h1>HargaPekan</h1>
+      <p class="lead">Setiap Senin pagi, pemilik warung di sekitar Undip Tembalang memutuskan berapa banyak cabai, bawang, telur, dan minyak goreng yang dibeli. HargaPekan membaca harga harian pasar tradisional Kota Semarang dari PIHPS Bank Indonesia, menjelaskan mengapa harga naik, memperkirakan dua minggu ke depan, lalu memberi jumlah beli dan anggaran.</p>
+      <div class="hero-actions">
+        <a class="btn" href="dasbor/">Buka dasbor</a>
+        <a class="btn ghost" href="dasbor/#langganan">Lihat paket langganan</a>
+        <a class="btn ghost" href="laporan/memo-keputusan.pdf">Memo minggu ini (PDF)</a>
       </div>
-      <div class="card flat" style="background:var(--bg-alt);margin-top:20px">
-        <h3>Tentang project</h3>
-        <p class="muted small">Week 1: 30 rencana usaha, penilaian awal, dan pemilihan tiga rencana. Tahap berikutnya: pemeriksaan sumber data, pencarian mitra, sampel data pertama, lalu pemilihan satu fokus utama. Semua produk masih versi uji coba; data contoh di dalamnya adalah data simulasi atau buatan tim, bukan hasil penelitian.</p>
-        <a class="go" href="https://github.com/dellaslvn/LabSainsData_Kelompok11">Kode sumber di GitHub →</a>
-      </div>
+      <p class="small muted" style="margin-top:14px">Data diperbarui otomatis setiap Senin 06.00 WIB lewat GitHub Actions. Tidak berafiliasi dengan Bank Indonesia.</p>
     </div>
-  </section>
+    <div class="board" aria-hidden="true">
+      <div class="small" style="opacity:.75;margin-bottom:6px">Empat jenis analitik di dasbor</div>
+      <div class="row"><span>Terjadi</span><span>harga dan perubahan mingguan</span></div>
+      <div class="row"><span>Mengapa</span><span>hari besar, hujan, bulan</span></div>
+      <div class="row"><span>Minggu depan</span><span>perkiraan vs baseline</span></div>
+      <div class="row"><span>Saran</span><span>kg yang dibeli dan anggaran</span></div>
+    </div>
+  </div></header>
 
-  <footer class="footer">
-    <div class="container">
-      <span>Della Selviana · Keyra Anantasya P · Augustinus Giovanni</span>
-      <span>Dosen pengampu: Nana Varian Januardi, S.E., MBA</span>
+  <section class="section alt" style="padding-top:40px"><div class="container">
+    <div class="section-head"><span class="eyebrow">Dokumen tugas</span><h2>Isi repositori</h2></div>
+    <div class="grid grid-3">
+      <a class="card p-card" href="https://github.com/dellaslvn/LabSainsData_Kelompok11#papan-status"><h3>Papan Status</h3><p class="muted">Semua tugas TK1, TK2, TK3, dan Tugas Besar beserta berkas dan penanggung jawabnya.</p><span class="small">Buka README →</span></a>
+      <a class="card p-card" href="laporan/laporan-akhir.pdf"><h3>Laporan akhir</h3><p class="muted">Pengguna, data, empat analitik, sistem yang berjalan sendiri, dan keterbatasan.</p><span class="small">PDF →</span></a>
+      <a class="card p-card" href="laporan/slide.pdf"><h3>Slide presentasi</h3><p class="muted">Urutan presentasi dari pengguna sampai pembagian kerja anggota.</p><span class="small">PDF →</span></a>
     </div>
-  </footer>
+    <div class="card flat" style="margin-top:20px">
+      <h3>Prototipe tahap awal (Week 1)</h3>
+      <p class="muted small">Tiga rencana usaha awal dengan data contoh/simulasi: <a href="products/ulasin/">Ulasin</a> (analitik ulasan), <a href="products/hargapekan/">HargaPekan</a> (versi awal), dan <a href="products/porsipas/">PorsiPas</a> (prakiraan porsi). Fokus akhir dipilih HargaPekan karena hanya rencana ini yang punya data publik resmi yang cukup.</p>
+    </div>
+  </div></section>
+
+  <footer class="footer"><div class="container">
+    <span>Della Selviana · Keyra Anantasya P · Augustinus Giovanni</span>
+    <span>Dosen pengampu: Nana Varian Januardi, S.E., MBA</span>
+  </div></footer>
 </body>
 </html>

@@ -226,21 +226,22 @@
     /* Membangun sidebar/rel/menu bawah dan memanggil render(tab) saat berpindah. */
     shell(o) {
       const side = Kit.$(".app-side"), bottom = Kit.$(".bottom-nav");
-      side.innerHTML = '<a class="brand" href="./"><span class="logo-mark">' + Kit.esc(o.mark) + '</span><span class="name">' + Kit.esc(o.name) + "</span></a>" +
+      side.innerHTML = '<a class="brand" href="' + (o.brandHref || './') + '"><span class="logo-mark">' + Kit.esc(o.mark) + '</span><span class="name">' + Kit.esc(o.name) + "</span></a>" +
         Kit.TABS.map((t) => '<button class="side-link" data-tab="' + t.id + '">' + Kit.icon(t.icon) + '<span class="lbl">' + t.label + "<small>" + t.sub + "</small></span></button>").join("") +
-        '<div class="side-foot">Versi uji coba · data tersimpan di browser ini<br><a href="../../">Semua produk</a></div>';
+        '<div class="side-foot">' + (o.foot || 'Versi uji coba · data tersimpan di browser ini') + '<br><a href="' + (o.home || '../../') + '">Semua produk</a></div>';
+      bottom.style.gridTemplateColumns = "repeat(" + Kit.TABS.length + ", 1fr)";
       bottom.innerHTML = Kit.TABS.map((t) => '<button data-tab="' + t.id + '">' + Kit.icon(t.icon) + "<span>" + t.label + "</span></button>").join("");
       const go = (id) => {
-        if (!Kit.TABS.some((t) => t.id === id)) id = "data";
+        if (!Kit.TABS.some((t) => t.id === id)) id = Kit.TABS[0].id;
         Kit.$$("[data-tab]").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === id ? "page" : "false"));
         if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
-        o.render(id); window.scrollTo(0, 0);
+        Promise.resolve(o.render(id)).catch(function (e) { console.error(e); }); window.scrollTo(0, 0);
         Kit.track("ViewContent", { content_name: o.name + " - " + id });
       };
       document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
       window.addEventListener("hashchange", () => go(location.hash.slice(1)));
       Kit.go = go;
-      go(location.hash.slice(1) || "data");
+      go(location.hash.slice(1) || Kit.TABS[0].id);
     },
 
     /* ---------- Validasi isian ----------

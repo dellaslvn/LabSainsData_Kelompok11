@@ -1,118 +1,99 @@
-# Project Lab Sains Data: Kelompok 11
+# HargaPekan · Kelompok 11 Lab Sains Data
 
-Repositori project kelompok mata kuliah Lab Sains Data. Project ini menyusun rencana usaha yang menjadikan sains data sebagai inti layanannya: nilai yang diterima pengguna berasal dari pengolahan data (ringkasan, prakiraan, atau rekomendasi), bukan sekadar aplikasi pencatatan.
+Sistem database yang membantu pemilik warung makan di sekitar Undip Tembalang memutuskan **berapa banyak bahan baku yang dibeli setiap Senin** (cabai merah keriting, bawang merah, bawang putih, telur ayam ras, minyak goreng curah), dari harga harian pasar tradisional Kota Semarang (PIHPS Bank Indonesia).
 
-Dosen pengampu: Nana Varian Januardi, S.E., MBA
+- **Dasbor (situs final)**: https://dellaslvn.github.io/LabSainsData_Kelompok11/dasbor/
+- **Halaman utama**: https://dellaslvn.github.io/LabSainsData_Kelompok11/
+- Dosen pengampu: Nana Varian Januardi, S.E., MBA · Anggota dan peran: [00-admin/anggota.md](00-admin/anggota.md)
 
-## Dokumen Progres
+## Papan Status
 
-Laporan progres ditulis dan diperbarui di Google Docs. Daftar tautan ada di [01-dokumentasi/readme.md](01-dokumentasi/readme.md).
-
-- **[Laporan Progress Week 1 (Google Docs)](https://docs.google.com/document/d/1qD2KYvRHlX5UdEqt_ob4JIAh346sGb7m_THqDHAQZ9Q/edit?usp=sharing)**
-
-## Anggota
-
-- Della Selviana (12010223140018)
-- Keyra Anantasya P (12010223140080)
-- Augustinus Giovanni (12010223140023)
-
-## Tahapan dan Progres
-
-| No | Kegiatan | Status |
-|---|---|---|
-| 1 | Penyusunan 30 rencana usaha berbasis sains data | Selesai |
-| 2 | Penilaian ulang lima kandidat terkuat | Selesai |
-| 3 | Penetapan tiga rencana usaha yang dilanjutkan | Selesai |
-| 4 | Penyusunan rumusan masalah dan tujuan proyek | Selesai |
-| 5 | Penentuan keputusan dan alternatif keputusan bisnis | Selesai |
-| 6 | Penyusunan rancangan empat jenis analitik | Selesai |
-| 7 | Pemetaan kandidat sumber data | Selesai |
-| 8 | Pembuatan versi uji coba tiga produk (website statis dengan empat jenis analitik) | Selesai (versi uji coba) |
-| 9 | Pemeriksaan lisensi dan izin setiap sumber data | Belum |
-| 10 | Pencarian mitra usaha makanan | Belum |
-| 11 | Pengambilan sampel data dan penyusunan kamus data | Belum (templat tersedia di `data/`) |
-| 12 | Pemilihan satu rencana usaha sebagai fokus utama | Belum |
-
-## Ringkasan Week 1
-
-Penyaringan mengikuti empat jenis analitik: deskriptif (apa yang terjadi), diagnostik (mengapa terjadi), prediktif (apa yang mungkin terjadi), dan preskriptif (apa yang sebaiknya dilakukan). Dari 30 rencana usaha, lima yang dinilai "kuat" dibandingkan kembali dengan lima kriteria Tugas Kecil 1 (skor 1–3):
-
-| Rencana usaha | Keputusan berulang | Data boleh dipakai | Volume data | Risiko data pribadi rendah | Empat analitik | Jumlah |
-|---|---|---|---|---|---|---|
-| 3. Dasbor analitik ulasan marketplace | 3 | 3 | 3 | 2 | 3 | 14 |
-| 4. Pemantau harga bahan baku | 3 | 2 | 3 | 3 | 3 | 14 |
-| 2. Prakiraan porsi harian | 3 | 2 | 2 | 3 | 3 | 13 |
-| 17. Sinkronisasi stok offline-online | 3 | 1 | 2 | 3 | 2 | 11 |
-| 9. Segmentasi pelanggan UMKM fesyen | 2 | 1 | 2 | 1 | 3 | 9 |
-
-Skor merupakan penilaian kelompok, bukan hasil pengukuran. Rencana nomor 9 dan 17 belum dipilih karena bergantung pada data internal toko yang belum dapat diakses, dan nomor 9 juga memuat data identitas pelanggan.
-
-### Keputusan bisnis yang dibantu
-
-| Rencana usaha | Keputusan | Alternatif keputusan |
-|---|---|---|
-| Dasbor analitik ulasan marketplace | Penjual menentukan aspek yang diperbaiki lebih dulu setiap minggu | A. Kualitas produk · B. Pengemasan dan pengiriman · C. Pelayanan pelanggan |
-| Pemantau harga bahan baku | Pemilik usaha makanan menentukan pembelian bahan baku setiap awal minggu | A. Membeli lebih banyak sekarang · B. Membeli seperlunya · C. Menunda pembelian |
-| Prakiraan porsi harian | Pemilik warung menentukan jumlah porsi per menu setiap sore untuk hari berikutnya | A. Menambah porsi · B. Mempertahankan porsi · C. Mengurangi porsi |
-
-Batas awal yang masih perlu dievaluasi: pada dasbor ulasan, kategori yang mencakup setidaknya 30% keluhan menjadi perhatian utama; pada prakiraan porsi, target sisa makanan di bawah 10%.
-
-## Tiga Produk Versi Uji Coba
-
-Ketiga rencana usaha dibuat sebagai website statis (HTML, CSS, JavaScript tanpa framework) dengan tata letak berbeda untuk HP, tablet/iPad, dan PC. Setiap produk punya halaman landing untuk pemasaran dan aplikasi dengan lima menu yang mengikuti alur sains data: **Data → Deskriptif → Diagnostik → Prediktif → Preskriptif**. Semua perhitungan berjalan di browser pengguna.
-
-Halaman utama: **https://dellaslvn.github.io/LabSainsData_Kelompok11/** (aktif setelah GitHub Pages dinyalakan: Settings → Pages → Deploy from a branch → `main` / root).
-
-| Produk | Rencana usaha | Deskriptif | Diagnostik | Prediktif | Preskriptif | Website |
-|---|---|---|---|---|---|---|
-| Ulasin | Dasbor analitik ulasan (no. 3) | Sentimen, sebaran rating, kategori keluhan, tren mingguan | Tabulasi silang kategori × rating, kata dominan, keluhan mendesak | Naive Bayes untuk sentimen dan kategori, validasi silang 5 lipatan, matriks kebingungan | Skor prioritas (frekuensi, dampak ke rating, urgensi) → keputusan A/B/C | [Buka](https://dellaslvn.github.io/LabSainsData_Kelompok11/products/ulasin/) |
-| HargaPekan | Pemantau harga bahan baku (no. 4) | Harga harian, rata-rata bergerak 7 dan 30 hari, perubahan mingguan | Indeks bulanan, kenaikan menjelang hari besar, musim hujan vs kemarau, volatilitas | Pemulusan eksponensial Holt vs model naif, uji mundur 8 minggu (MAPE) | Aturan beli berdasarkan perkiraan harga, pola hari besar, daya simpan, dan kebutuhan → A/B/C | [Buka](https://dellaslvn.github.io/LabSainsData_Kelompok11/products/hargapekan/) |
-| PorsiPas | Prakiraan porsi harian (no. 2) | Porsi dibuat, terjual, sisa, modal terbuang, hari habis | Sisa per hari, libur kuliah, libur nasional, hujan | Regresi linear berganda per menu, uji pada 14 hari terakhir (MAE) vs cara sederhana | Model newsvendor dengan batas target sisa dan kapasitas dapur → A/B/C | [Buka](https://dellaslvn.github.io/LabSainsData_Kelompok11/products/porsipas/) |
-
-Rincian teknis tiap produk ada di [products/README.md](products/README.md).
-
-## Catatan Kejujuran Data
-
-- Kelompok **belum** mengumpulkan data utama, belum memiliki mitra usaha, dan belum melakukan pemodelan dengan data asli.
-- Tombol "data contoh" atau "data simulasi" di setiap aplikasi hanya untuk mencoba fitur:
-  - Ulasin: 48 ulasan **ditulis sendiri oleh tim** (sebagian diberi label kategori oleh tim).
-  - HargaPekan dan PorsiPas: angka **dibangkitkan program** dengan pola buatan.
-- Data contoh dan simulasi tidak boleh dikutip sebagai hasil analisis. Aplikasi menampilkan peringatan selama data contoh dipakai.
-
-## Sumber Data yang Direncanakan
-
-| Rencana usaha | Sumber data | Lisensi atau izin | Status |
+| Tugas | Berkas | Penanggung jawab | Status |
 |---|---|---|---|
-| Dasbor ulasan | Dataset PRDECT-ID (Mendeley Data), ulasan produk Tokopedia berbahasa Indonesia | CC BY 4.0 | Perlu dicek |
-| Dasbor ulasan | Ulasan toko mitra melalui tangkapan layar bertanggal | Izin tertulis pemilik toko | Belum ada mitra |
-| Harga bahan baku | PIHPS Nasional Bank Indonesia (bi.go.id/hargapangan) | Data publik; syarat pemakaian perlu dicek | Perlu dicek |
-| Porsi harian | Catatan penjualan dan sisa harian warung mitra | Izin tertulis pemilik usaha | Belum ada mitra |
-| Porsi harian | Hari libur nasional dan kalender akademik Undip | Dokumen publik | Perlu dicek |
+| TK1 | [AGENTS.md](AGENTS.md), [HARNESS.md](HARNESS.md), [SKILL-TERPASANG.md](SKILL-TERPASANG.md), [LOG-AI.md](LOG-AI.md), [.gitignore](.gitignore), [00-admin/anggota.md](00-admin/anggota.md) | Semua | Selesai |
+| TK1 | [01-riset/keputusan-dan-pertanyaan.md](01-riset/keputusan-dan-pertanyaan.md), [01-riset/riset-kreatif.md](01-riset/riset-kreatif.md) | Della | Selesai |
+| TK1 | [01-riset/sumber-data.md](01-riset/sumber-data.md), [data/sampel/](data/sampel/), [kamus-data.md](kamus-data.md) | Della | Selesai |
+| TK2 | [skema/erd.md](skema/erd.md), [skema/skema.sql](skema/skema.sql) | Della | Selesai |
+| TK2 | [etl/muat.py](etl/muat.py), [etl/bersihkan.sql](etl/bersihkan.sql), [laporan-mutu-data.md](laporan-mutu-data.md) | Della | Selesai |
+| TK2 | [sql/](sql/README.md): mutu, D1–D5, G1–G3, hasil di [sql/hasil/](sql/hasil/) | Della, Keyra | Selesai |
+| TK3 | [model/latih.py](model/latih.py), [model/hasil-evaluasi.md](model/hasil-evaluasi.md) | Keyra | Selesai |
+| TK3 | [preskriptif/saran_belanja.py](preskriptif/saran_belanja.py), [preskriptif/saran-belanja.md](preskriptif/saran-belanja.md) | Augustinus | Selesai |
+| TK3 | [dasbor/](dasbor/) (web, membaca database) | Augustinus | Selesai |
+| Tugas Besar | [etl/perbarui.py](etl/perbarui.py), [.github/workflows/perbarui.yml](.github/workflows/perbarui.yml), [log/pembaruan.md](log/pembaruan.md) | Della | Berjalan tiap Senin |
+| Tugas Besar | [model/evaluasi-ulang.csv](model/evaluasi-ulang.csv) | Keyra | Diperbarui tiap Senin |
+| Tugas Besar | [laporan/memo-keputusan.pdf](laporan/memo-keputusan.pdf), [laporan/laporan-akhir.pdf](laporan/laporan-akhir.pdf), [laporan/slide.pdf](laporan/slide.pdf) | Augustinus | Selesai |
+| Semua | [KENAPA-KAMI.md](KENAPA-KAMI.md) (final, riwayat v1–v3 di dalamnya) | Semua | Selesai |
 
-Pengumpulan ulasan tidak dilakukan dengan scraping massal. Templat CSV dan kamus data ada di folder [`data/`](data/).
+Penanggung jawab di atas mengikuti usulan pembagian peran; sesuaikan bila berbeda. Tautan papan status sebaiknya diarahkan ke versi tag (mis. `.../tree/final/...`) setelah release dibuat.
 
-## Struktur Repositori
+## Data
+| Sumber | Isi | Lisensi |
+|---|---|---|
+| [PIHPS Nasional, Bank Indonesia](https://www.bi.go.id/hargapangan) | Harga harian pasar tradisional Kota Semarang, 21 komoditas, sejak 1 Jan 2024 | Data publik, sumber dicantumkan |
+| [Open-Meteo](https://open-meteo.com) (ERA5) | Curah hujan dan suhu harian Kota Semarang | CC BY 4.0 |
+| SKB 3 Menteri 2024–2026 | Libur nasional dan cuti bersama | Dokumen publik |
+| [NMSU Extension Guide E-118](https://pubs.nmsu.edu/_e/E118/) (USDA FoodKeeper) | Daya simpan bahan | Publik |
 
-```
-index.html          halaman utama yang menautkan ketiga produk
-01-dokumentasi/     tautan laporan progres mingguan
-data/               templat CSV dan kamus data untuk pengambilan sampel
-products/
-  _shared/          komponen bersama (base.css: tata letak HP/tablet/PC,
-                    kit.js: CSV, statistik, grafik, validasi, pelacakan;
-                    plans.js: kartu harga)
-  ulasin/           dasbor analitik ulasan
-  hargapekan/       pemantau harga bahan baku
-  porsipas/         prakiraan porsi harian
-LOG-AI.md           catatan penggunaan AI sesuai ketentuan tugas
-```
+Tidak ada data pribadi di repo. `data/mentah/` dan `.env` ada di `.gitignore`. Rincian: [01-riset/sumber-data.md](01-riset/sumber-data.md).
 
-## Menjalankan di Komputer Sendiri
-
-Dari folder utama repo:
+## Membangun database dari nol
+Diuji dengan Python 3.12.
 
 ```bash
-python3 -m http.server 8000
+git clone https://github.com/dellaslvn/LabSainsData_Kelompok11.git
+cd LabSainsData_Kelompok11
+pip install -r requirements.txt
+python etl/muat.py               # hapus database lama, buat tabel, muat CSV, cek mutu, bersihkan
+python etl/jalankan_query.py     # 5 query deskriptif + 3 diagnostik -> sql/hasil/
+python preskriptif/saran_belanja.py   # latih & evaluasi model, prakiraan, saran belanja
 ```
 
-Lalu buka `http://localhost:8000/`.
+Hasil yang benar untuk data s.d. 4 Desember 2026:
+
+```
+Sebelum dibersihkan (staging):
+  stg_harga        16065
+  stg_cuaca         1063
+  stg_libur           80
+  komoditas           21
+Sesudah dibersihkan:
+  komoditas           21
+  kalender          1127
+  cuaca_harian      1063
+  harga_harian     15561
+```
+
+Setelah pembaruan otomatis, angkanya bertambah sesuai data baru.
+
+## Pembaruan terjadwal
+`.github/workflows/perbarui.yml` menjalankan `python etl/perbarui.py` setiap **Senin 06.00 WIB** (cron `0 23 * * 0` UTC) dan bisa dijalankan manual dari tab **Actions → perbarui-data → Run workflow**. Alurnya: ambil data PIHPS dan Open-Meteo → cek mutu (berhenti dengan PERINGATAN bila ada baris ganda, nama tak dikenal, harga bukan angka, atau kosong > 5%) → bangun ulang database → 8 query → evaluasi ulang model → saran belanja → ekspor data dasbor → catat di [log/pembaruan.md](log/pembaruan.md). Tidak ada kunci API yang dibutuhkan. Di repo publik, GitHub menghentikan jadwal bila 60 hari tanpa aktivitas.
+
+Untuk menjalankan alur lengkap secara lokal: `python etl/perbarui.py` (atau `--tanpa-ambil` untuk memakai CSV yang ada).
+
+## Dasbor
+Dasbor web di [`dasbor/`](dasbor/) memuat tabel database (`dasbor/data/*.csv`, ekspor dari `hargapekan.duckdb`) ke DuckDB yang berjalan di browser, lalu menjalankan **berkas SQL yang sama** dengan `sql/deskriptif/` dan `sql/diagnostik/`. Lima menu: Terjadi (deskriptif), Mengapa (diagnostik), Minggu depan (prediktif), Saran (preskriptif), Langganan.
+
+Menjalankan di komputer sendiri: `python -m http.server 8000`, lalu buka `http://localhost:8000/dasbor/`.
+
+### Alur langganan (transaksi)
+Pilih paket → isi data usaha (disimpan hanya di browser) → pembayaran QRIS/transfer dengan nomor pesanan dan kode unik → konfirmasi lewat WhatsApp tim → verifikasi → kuitansi dan paket aktif (fitur simpan rencana dan unduh CSV terbuka). Sebelum menerima pembayaran sungguhan, isi `waNumber` dan `pembayaran` di [`dasbor/config.js`](dasbor/config.js). Versi ini belum tersambung ke payment gateway, jadi verifikasi dilakukan manual oleh tim; tombol "Verifikasi (mode uji coba)" disediakan agar alur bisa dicoba sampai selesai.
+
+## Struktur
+```
+00-admin/          anggota, bukti
+01-dokumentasi/    laporan progres mingguan (Google Docs)
+01-riset/          keputusan, pertanyaan, sumber data, riset kreatif
+data/sumber/       CSV siap muat;  data/sampel/ potongan kecil;  data/mentah/ (tidak di-commit)
+skema/             erd.md, skema.sql
+etl/               ambil.py, muat.py, bersihkan.sql, jalankan_query.py, perbarui.py
+sql/               mutu.sql, deskriptif/D1-D5, diagnostik/G1-G3, hasil/
+model/             latih.py, hasil-evaluasi.md, evaluasi.csv, evaluasi-ulang.csv, prakiraan-terbaru.csv
+preskriptif/       saran_belanja.py, saran-belanja.md, uji-aturan.csv
+dasbor/            situs final (index.html, app.js, data/)
+log/               pembaruan.md
+laporan/           memo-keputusan.pdf, laporan-akhir.pdf, slide.pdf, buat_pdf.py
+products/          prototipe tahap awal (Week 1) tiga rencana usaha
+```
+
+## Release
+Tag mengikuti aturan kelas: `tugas-1` (sudah ada), `tugas-2`, `tugas-3`, `tb-m1`–`tb-m3`, `final`. Tag tidak dipindah dan tanpa *force push*.

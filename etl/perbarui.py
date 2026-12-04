@@ -6,7 +6,7 @@ setiap Senin 06.00 WIB, atau manual: python etl/perbarui.py
 3. Bangun ulang database dari nol (etl/muat.py)
 4. Jalankan 5 query deskriptif dan 3 diagnostik (etl/jalankan_query.py)
 5. Evaluasi ulang model, buat prakiraan dan saran belanja (preskriptif/saran_belanja.py)
-6. Ekspor tabel ke dasbor/data/*.parquet untuk dasbor web
+6. Ekspor tabel database ke dasbor/data/*.csv; dasbor web memuatnya ke DuckDB di browser
 7. Tambah satu baris di log/pembaruan.md
 """
 from __future__ import annotations
@@ -54,10 +54,10 @@ def ekspor_dasbor():
     out.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(AKAR / "hargapekan.duckdb"), read_only=True)
     for t in ("komoditas", "kalender", "cuaca_harian", "harga_harian", "prakiraan", "evaluasi_model", "saran_belanja"):
-        con.execute(f"COPY {t} TO '{out / (t + '.parquet')}' (FORMAT PARQUET)")
+        con.execute(f"COPY {t} TO '{out / (t + '.csv')}' (HEADER, DELIMITER ',')")
     for nama, f in (("evaluasi_ulang", "model/evaluasi-ulang.csv"), ("uji_aturan", "preskriptif/uji-aturan.csv"),
                     ("saran_belanja_rinci", "preskriptif/saran-belanja.csv")):
-        con.execute(f"COPY (SELECT * FROM read_csv('{AKAR / f}', header=true)) TO '{out / (nama + '.parquet')}' (FORMAT PARQUET)")
+        con.execute(f"COPY (SELECT * FROM read_csv('{AKAR / f}', header=true)) TO '{out / (nama + '.csv')}' (HEADER, DELIMITER ',')")
     meta = con.execute("SELECT MAX(tanggal), COUNT(*) FROM harga_harian").fetchone()
     con.close()
     (out / "meta.json").write_text(

@@ -6,3 +6,5 @@ Batas mutu: baris ganda 0, nama komoditas tak dikenal 0, harga bukan angka 0, ni
 | waktu (WIB) | sumber | baris harga | data s.d. | ganda | kosong | MAPE model / baseline (minggu terakhir) | saran (A/B/C) | status |
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-04 12:52 | PIHPS BI, Open-Meteo | 16065 | 2026-12-04 | 0 | 504 | 3.4% / 2.8% (minggu 2026-11-30) | 0/5/0 | OK; beralih ke baseline: CMK, TAR |
+| 2026-12-04 12:58 | PIHPS BI, Open-Meteo | 16065 | 2026-12-04 | 0 | 504 | 3.4% / 2.8% (minggu 2026-11-30) | 0/5/0 | OK; beralih ke baseline: CMK, TAR |
+| 2026-12-04 13:05 | PIHPS BI, Open-Meteo | 16065 | 2026-12-04 | 0 | 504 | 3.4% / 2.8% (minggu 2026-11-30) | 0/5/0 | OK; beralih ke baseline: CMK, TAR |
