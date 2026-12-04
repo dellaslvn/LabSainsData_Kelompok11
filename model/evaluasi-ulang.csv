@@ -1,0 +1,23 @@
+minggu_target,n_bahan,mape_model,mape_baseline,catatan
+2026-07-06,5,0.0163,0.0194,model menang
+2026-07-13,5,0.0458,0.0492,model menang
+2026-07-20,5,0.0394,0.0539,model menang
+2026-07-27,5,0.0378,0.0285,model kalah
+2026-08-03,5,0.0193,0.0249,model menang
+2026-08-10,5,0.0163,0.0094,model kalah
+2026-08-17,5,0.0198,0.029,model menang
+2026-08-24,5,0.0243,0.0328,model menang
+2026-08-31,5,0.0316,0.0314,model kalah
+2026-09-07,5,0.0642,0.0639,model kalah dua minggu beruntun: bahan yang kalah dialihkan ke baseline
+2026-09-14,5,0.0118,0.0112,model kalah dua minggu beruntun: bahan yang kalah dialihkan ke baseline
+2026-09-21,5,0.0402,0.0244,model kalah dua minggu beruntun: bahan yang kalah dialihkan ke baseline
+2026-09-28,5,0.0268,0.0215,model kalah dua minggu beruntun: bahan yang kalah dialihkan ke baseline
+2026-10-05,5,0.0476,0.0503,model menang
+2026-10-12,5,0.019,0.011,model kalah
+2026-10-19,5,0.0146,0.011,model kalah dua minggu beruntun: bahan yang kalah dialihkan ke baseline
+2026-10-26,5,0.024,0.0238,model kalah dua minggu beruntun: bahan yang kalah dialihkan ke baseline
+2026-11-02,5,0.0405,0.0351,model kalah dua minggu beruntun: bahan yang kalah dialihkan ke baseline
+2026-11-09,5,0.0484,0.0437,model kalah dua minggu beruntun: bahan yang kalah dialihkan ke baseline
+2026-11-16,5,0.0202,0.015,model kalah dua minggu beruntun: bahan yang kalah dialihkan ke baseline
+2026-11-23,5,0.0071,0.002,model kalah dua minggu beruntun: bahan yang kalah dialihkan ke baseline
+2026-11-30,5,0.034,0.0279,model kalah dua minggu beruntun: bahan yang kalah dialihkan ke baseline

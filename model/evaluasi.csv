@@ -1,0 +1,41 @@
+kode_komoditas,bahan,horizon,model,periode,n_minggu,mae_rp,mape,dipilih_validasi
+BMS,Bawang merah,1,naif,validasi,26,1573.6,0.038,False
+BMS,Bawang merah,1,regresi,validasi,26,1261.3,0.0306,True
+BMS,Bawang merah,1,naif,uji,22,850.0,0.0276,False
+BMS,Bawang merah,1,regresi,uji,22,795.9,0.026,True
+BMS,Bawang merah,2,naif,validasi,26,2822.1,0.0681,False
+BMS,Bawang merah,2,regresi,validasi,26,2696.1,0.0654,True
+BMS,Bawang merah,2,naif,uji,22,1727.3,0.0563,False
+BMS,Bawang merah,2,regresi,uji,22,1700.1,0.0564,True
+BPS,Bawang putih,1,naif,validasi,26,566.8,0.0158,True
+BPS,Bawang putih,1,regresi,validasi,26,630.6,0.0176,False
+BPS,Bawang putih,1,naif,uji,22,152.3,0.0041,True
+BPS,Bawang putih,1,regresi,uji,22,170.7,0.0046,False
+BPS,Bawang putih,2,naif,validasi,26,985.1,0.0275,True
+BPS,Bawang putih,2,regresi,validasi,26,1190.6,0.0331,False
+BPS,Bawang putih,2,naif,uji,22,315.9,0.0085,True
+BPS,Bawang putih,2,regresi,uji,22,334.4,0.009,False
+CMK,Cabai merah keriting,1,naif,validasi,26,4293.8,0.1132,False
+CMK,Cabai merah keriting,1,regresi,validasi,26,3730.2,0.0979,True
+CMK,Cabai merah keriting,1,naif,uji,22,3984.1,0.0832,False
+CMK,Cabai merah keriting,1,regresi,uji,22,4569.6,0.0936,True
+CMK,Cabai merah keriting,2,naif,validasi,26,6591.0,0.1823,False
+CMK,Cabai merah keriting,2,regresi,validasi,26,5983.5,0.1645,True
+CMK,Cabai merah keriting,2,naif,uji,22,5534.1,0.1138,False
+CMK,Cabai merah keriting,2,regresi,uji,22,6186.5,0.1242,True
+MGC,Minyak goreng curah,1,naif,validasi,26,183.7,0.0086,True
+MGC,Minyak goreng curah,1,regresi,validasi,26,184.9,0.0087,False
+MGC,Minyak goreng curah,1,naif,uji,22,66.8,0.0032,True
+MGC,Minyak goreng curah,1,regresi,uji,22,88.9,0.0043,False
+MGC,Minyak goreng curah,2,naif,validasi,26,357.5,0.0166,True
+MGC,Minyak goreng curah,2,regresi,validasi,26,374.9,0.0175,False
+MGC,Minyak goreng curah,2,naif,uji,22,112.3,0.0054,True
+MGC,Minyak goreng curah,2,regresi,uji,22,167.0,0.008,False
+TAR,Telur ayam ras,1,naif,validasi,26,841.9,0.0306,False
+TAR,Telur ayam ras,1,regresi,validasi,26,817.8,0.0299,True
+TAR,Telur ayam ras,1,naif,uji,22,580.9,0.0226,False
+TAR,Telur ayam ras,1,regresi,uji,22,509.9,0.0199,True
+TAR,Telur ayam ras,2,naif,validasi,26,1262.5,0.046,False
+TAR,Telur ayam ras,2,regresi,validasi,26,1123.2,0.0416,True
+TAR,Telur ayam ras,2,naif,uji,22,935.0,0.0366,False
+TAR,Telur ayam ras,2,regresi,uji,22,794.7,0.0311,True
