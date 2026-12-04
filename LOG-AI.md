@@ -24,7 +24,7 @@ Dicek  :
 Perlu dicek anggota lain: tafsiran G1–G3, angka di memo terhadap dasbor, dan tanggal libur 2026 terhadap PDF SKB resmi.
 
 ## 4 Des 2026, Della
-Perintah: "Ubah semua, jangan pakai ide HargaPekan; beri saran lain dulu." Lalu: "Ubah semua susunan dan isi GitHub menjadi dashboard untuk MelautPekan, rapi, mudah, dan enak dibaca."
+Perintah: "Ubah semua, jangan pakai ide HargaPekan; beri saran lain dulu." Lalu: "Ubah semua susunan dan isi GitHub menjadi dashboard untuk MelautPekan."
 Hasil  :
 - AI mengusulkan beberapa ide pengganti; kelompok memilih MelautPekan (jadwal melaut nelayan perahu kecil di Kota Semarang).
 - Seluruh isi HargaPekan dihapus dari cabang `melautpekan` (tetap ada di riwayat git, commit `7703a99`).
