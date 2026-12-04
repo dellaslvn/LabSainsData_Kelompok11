@@ -1,6 +1,6 @@
 # Laporan Mutu Data
 
-Dibuat otomatis oleh `etl/perbarui.py` pada 2026-12-04 15:13 WIB dari `sql/mutu.sql`
+Dibuat otomatis oleh `etl/perbarui.py` pada 2026-12-04 15:22 WIB dari `sql/mutu.sql`
 (hasil lengkap: `sql/hasil/mutu.csv`). Rentang data kondisi harian: 2020-01-01 s.d. 2026-11-28.
 
 ## Pemeriksaan pada staging
