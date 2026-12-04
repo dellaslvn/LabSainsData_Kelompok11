@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MelautPekan · Jadwal melaut minggu ini, perairan Kota Semarang</title>
+  <meta name="description" content="Jadwal melaut 7 hari untuk perahu nelayan di perairan Kota Semarang, dari data gelombang dan angin Open-Meteo dan ambang keselamatan BMKG.">
+  <meta name="theme-color" content="#0b4f5c">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="lewati" href="#isi">Langsung ke isi</a>
+  <header class="atas">
+    <div class="wadah atas-baris">
+      <a class="merek" href="./" aria-label="MelautPekan, beranda dasbor">
+        <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M3 20c3 0 3-2.5 6.5-2.5S13 20 16 20s3-2.5 6.5-2.5S26 20 29 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M3 26c3 0 3-2.5 6.5-2.5S13 26 16 26s3-2.5 6.5-2.5S26 26 29 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/><path d="M10 15l6-10 6 10z" fill="currentColor"/></svg>
+        <span>MelautPekan</span>
+      </a>
+      <p class="diperbarui" id="diperbarui">Memuat data…</p>
+    </div>
+    <nav class="tab wadah" aria-label="Menu dasbor" id="tab"></nav>
+  </header>
+
+  <main id="isi" class="wadah" tabindex="-1">
+    <div id="halaman" aria-live="polite"><p class="memuat">Membuka data terbaru…</p></div>
+  </main>
+
+  <footer class="kaki wadah">
+    <p>Data: <a href="https://open-meteo.com">Open-Meteo</a> (ERA5, ERA5-Ocean, prakiraan; CC BY 4.0). Ambang: BMKG, risiko pelayaran perahu nelayan (angin &gt; 15 knot, gelombang &gt; 1,25 m).
+      Dasbor ini membantu merencanakan, bukan pengganti peringatan dini resmi <a href="https://maritim.bmkg.go.id">BMKG Maritim</a>.</p>
+    <p>Kelompok 11 Lab Sains Data, Bisnis Digital FEB Undip: Della Selviana, Keyra Anantasya P, Augustinus Giovanni. <a href="https://github.com/dellaslvn/LabSainsData_Kelompok11">Repositori dan metode</a>.</p>
+  </footer>
+
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MelautPekan · Kelompok 11 Lab Sains Data Undip</title>
+  <meta name="description" content="MelautPekan: jadwal melaut 7 hari untuk nelayan perahu kecil di Kota Semarang, dari data gelombang dan angin Open-Meteo dan ambang BMKG.">
+  <meta name="theme-color" content="#0b4f5c">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dasbor/style.css">
+  <style>
+    .sampul { background: var(--laut); color: #fff; padding: 56px 0 64px; }
+    .sampul h1 { font-size: clamp(2.4rem, 6vw, 4rem); letter-spacing: -1px; margin: 18px 0 12px; }
+    .sampul p { font-size: 1.15rem; max-width: 62ch; color: #dcefef; }
+    .sampul .btn { background: #fff; color: var(--laut); border-color: #fff; }
+    .sampul .btn.garis { background: transparent; color: #fff; }
+    .tautan { display: grid; gap: 14px; margin-top: 28px; }
+    @media (min-width: 880px) { .tautan { grid-template-columns: repeat(3, 1fr); } }
+    .tautan a { text-decoration: none; color: inherit; }
+    .tautan a:hover h3 { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header class="sampul"><div class="wadah">
+    <span class="merek"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M3 20c3 0 3-2.5 6.5-2.5S13 20 16 20s3-2.5 6.5-2.5S26 20 29 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M3 26c3 0 3-2.5 6.5-2.5S13 26 16 26s3-2.5 6.5-2.5S26 26 29 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/><path d="M10 15l6-10 6 10z" fill="currentColor"/></svg>MelautPekan</span>
+    <h1>Hari apa melaut minggu ini?</h1>
+    <p>Setiap Senin pagi, nelayan perahu kecil di Tambak Lorok, Mangunharjo, dan Tugu memutuskan hari melaut dan berapa solar yang disiapkan. MelautPekan membaca gelombang dan angin di perairan Kota Semarang, menilainya dengan ambang keselamatan BMKG, lalu menyusun jadwal 7 hari.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
+      <a class="btn" href="dasbor/">Buka jadwal minggu ini</a>
+      <a class="btn garis" href="laporan/memo-keputusan.pdf">Memo minggu ini (PDF)</a>
+    </div>
+    <p class="kecil" style="margin-top:18px;opacity:.8">Diperbarui otomatis setiap Senin 05.00 WIB. Tidak berafiliasi dengan BMKG; selalu dahulukan peringatan dini resmi.</p>
+  </div></header>
+  <main class="wadah">
+    <h2>Dokumen tugas</h2>
+    <div class="tautan">
+      <a class="panel" href="https://github.com/dellaslvn/LabSainsData_Kelompok11#papan-status"><h3>Papan status</h3><p class="redup">TK1, TK2, TK3, dan Tugas Besar beserta berkas dan penanggung jawabnya.</p></a>
+      <a class="panel" href="laporan/laporan-akhir.pdf"><h3>Laporan akhir</h3><p class="redup">Pengguna, data, empat analitik, sistem yang berjalan sendiri, dan keterbatasan.</p></a>
+      <a class="panel" href="laporan/slide.pdf"><h3>Slide presentasi</h3><p class="redup">Urutan presentasi dari pengguna sampai pembagian kerja.</p></a>
+    </div>
+  </main>
+  <footer class="kaki wadah">
+    <p>Kelompok 11 Lab Sains Data, Bisnis Digital FEB Undip: Della Selviana, Keyra Anantasya P, Augustinus Giovanni. Dosen pengampu: Nana Varian Januardi, S.E., MBA.</p>
+    <p>Data: Open-Meteo (CC BY 4.0). Ambang: BMKG.</p>
+  </footer>
+</body>
+</html>
