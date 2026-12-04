@@ -2,7 +2,7 @@
 
 | Nama | NIM | Akun GitHub | Peran |
 |---|---|---|---|
-| Della Selviana | 12010223140018 | [dellaslvn](https://github.com/dellaslvn) | Ketua; data dan database (ETL, mutu data, query) |
+| Della Selviana | 12010223140018 | dellaslvn | Ketua; data dan database (ETL, mutu data, query) |
 | Keyra Anantasya P | 12010223140080 | anantasyakeyra | Model prediktif dan evaluasi ulang |
 | Augustinus Giovanni | 12010223140023 | fotoaustin0304 | Preskriptif, dasbor, dan memo keputusan |
 
