@@ -1,6 +1,6 @@
 # Hasil Evaluasi Model
 
-Dibuat otomatis oleh `model/latih.py` pada 2026-12-04 15:01 WIB.
+Dibuat otomatis oleh `model/latih.py` pada 2026-12-04 15:13 WIB.
 
 **Target**: jumlah hari laik melaut (0-7) untuk perahu nelayan dalam satu minggu Senin-Minggu, di perairan depan
 Tambak Lorok, Kota Semarang. "Laik" berarti angin maksimum harian <= 15 knot dan gelombang maksimum harian <= 1,25 m
