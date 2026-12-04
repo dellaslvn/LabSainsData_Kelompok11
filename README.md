@@ -23,8 +23,8 @@ dengan ambang keselamatan BMKG untuk perahu nelayan: angin lebih dari 15 knot da
 | TK2 | [etl/ambil.py](etl/ambil.py), [etl/muat.py](etl/muat.py), [etl/bersihkan.sql](etl/bersihkan.sql), [laporan-mutu-data.md](laporan-mutu-data.md) | Della | Selesai |
 | TK2 | [sql/](sql/README.md): mutu, D1–D5, G1–G3, hasil di [sql/hasil/](sql/hasil/) | Della, Keyra | Selesai |
 | TK3 | [model/latih.py](model/latih.py), [model/hasil-evaluasi.md](model/hasil-evaluasi.md) | Keyra | Selesai |
-| TK3 | [preskriptif/jadwal.py](preskriptif/jadwal.py), [preskriptif/jadwal-melaut.md](preskriptif/jadwal-melaut.md) | Augustinus | Selesai |
-| TK3 | [dasbor/](dasbor/) | Augustinus | Selesai |
+| TK3 | [preskriptif/jadwal.py](preskriptif/jadwal.py), [preskriptif/jadwal-melaut.md](preskriptif/jadwal-melaut.md) | Della | Selesai |
+| TK3 | [dasbor/](dasbor/) | Della | Selesai |
 | Tugas Besar | [etl/perbarui.py](etl/perbarui.py), [.github/workflows/perbarui.yml](.github/workflows/perbarui.yml), [log/pembaruan.md](log/pembaruan.md) | Della | Berjalan tiap Senin |
 | Tugas Besar | [model/evaluasi-ulang.csv](model/evaluasi-ulang.csv) | Keyra | Diperbarui tiap Senin |
 | Tugas Besar | [laporan/memo-keputusan.pdf](laporan/memo-keputusan.pdf), [laporan/laporan-akhir.pdf](laporan/laporan-akhir.pdf), [laporan/slide.pdf](laporan/slide.pdf) | Augustinus | Dibuat ulang tiap Senin |
