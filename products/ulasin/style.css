@@ -1,0 +1,19 @@
+/* Ulasin: nuansa kertas catatan penjual, biru tinta dengan aksen kuning stabilo */
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=DM+Serif+Display&display=swap");
+:root {
+  --brand: #1e3a8a; --brand-ink: #1e3a8a; --brand-soft: #eef2ff; --on-brand: #fff;
+  --accent: #2563eb; --bg-alt: #f7f8fc;
+  --font-head: "DM Serif Display", Georgia, serif;
+  --font-body: "DM Sans", system-ui, sans-serif;
+}
+.hl { background: linear-gradient(transparent 58%, #fde68a 58%); padding: 0 2px; }
+.hero .review-stack { display: grid; gap: 12px; }
+.review-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); font-size: .93rem; }
+.review-card .stars { color: #f59e0b; letter-spacing: 2px; }
+.review-card:nth-child(2) { margin-left: 24px; }
+.review-card:nth-child(3) { margin-left: 8px; }
+.kpi .v, .price-card .price { font-family: var(--font-body); }
+.chip-cat { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; color: #fff; white-space: nowrap; }
+.src { font-size: .7rem; color: var(--muted); display: block; }
+.rv-text { max-width: 520px; }
+select.cat-sel { padding: 4px 8px; font-size: .85rem; min-width: 150px; }
