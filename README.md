@@ -17,7 +17,7 @@ dengan ambang keselamatan BMKG untuk perahu nelayan: angin lebih dari 15 knot da
 | Tugas | Berkas | Penanggung jawab | Status |
 |---|---|---|---|
 | TK1 | [AGENTS.md](AGENTS.md), [HARNESS.md](HARNESS.md), [SKILL-TERPASANG.md](SKILL-TERPASANG.md), [LOG-AI.md](LOG-AI.md), [.gitignore](.gitignore), [00-admin/anggota.md](00-admin/anggota.md) | Semua | Selesai |
-| TK1 | [01-riset/keputusan-dan-pertanyaan.md](01-riset/keputusan-dan-pertanyaan.md), [01-riset/riset-kreatif.md](01-riset/riset-kreatif.md) | Della | Selesai |
+| TK1 | [01-riset/keputusan-dan-pertanyaan.md](01-riset/keputusan-dan-pertanyaan.md), [01-riset/riset-kreatif.md](01-riset/riset-kreatif.md) | Keyra | Selesai |
 | TK1 | [01-riset/sumber-data.md](01-riset/sumber-data.md), [kamus-data.md](kamus-data.md) | Della | Selesai |
 | TK2 | [skema/erd.md](skema/erd.md), [skema/skema.sql](skema/skema.sql) | Della | Selesai |
 | TK2 | [etl/ambil.py](etl/ambil.py), [etl/muat.py](etl/muat.py), [etl/bersihkan.sql](etl/bersihkan.sql), [laporan-mutu-data.md](laporan-mutu-data.md) | Della | Selesai |
