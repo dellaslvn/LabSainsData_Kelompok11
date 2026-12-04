@@ -1,250 +1,243 @@
-"""Model prediktif HargaPekan: perkiraan harga rata-rata mingguan 1 dan 2 minggu ke depan.
+"""Model prediktif MelautPekan: berapa hari laik melaut (0-7) pada minggu target?
 
-Target   : harga rata-rata mingguan (Rp/kg) tiap bahan dipantau, pasar tradisional Kota Semarang.
-Waktu    : keputusan diambil Senin pagi. Minggu dasar = minggu terakhir yang datanya lengkap.
-           Horizon 1 = minggu berjalan (Senin itu), horizon 2 = minggu berikutnya.
-Model    : (1) naif / baseline = harga rata-rata minggu dasar ("sama dengan minggu lalu")
-           (2) regresi linear pada log-perubahan harga dengan fitur:
-               - perubahan 1 dan 2 minggu terakhir (momentum)
-               - selisih harga terhadap rata-rata 8 minggu (kembali ke rata-rata)
-               - minggu target memuat hari menjelang hari besar (dari kalender SKB, diketahui di muka)
-               - curah hujan 14 hari terakhir minggu dasar (ERA5)
-Pembagian menurut waktu, tidak diacak:
-           latih    : minggu target s.d. 31 Des 2025
-           validasi : minggu target 1 Jan - 30 Jun 2026  -> memilih model per bahan dan horizon
-           uji      : minggu target 1 Jul 2026 - minggu terakhir -> dilaporkan, tidak dipakai melatih
-Metrik   : MAE dalam Rp/kg (mudah dijelaskan ke pemilik usaha) dan MAPE.
+Waktu keputusan: Senin pagi. Reanalisis ERA5 tersedia dengan jeda sekitar 5 hari, jadi minggu lengkap
+terakhir yang pasti tersedia pada Senin adalah dua minggu sebelum minggu target (lag 2).
 
-    python model/latih.py
+Pembanding (baseline):
+  - persistensi : jumlah hari laik dua minggu sebelumnya
+  - klimatologi : rata-rata hari laik pada minggu ISO yang sama (+-1 minggu) di tahun-tahun sebelumnya
+Model:
+  - regresi linear (kuadrat terkecil, numpy) dengan fitur lag2, lag3, rata-rata 4 minggu (lag2-lag5),
+    klimatologi, serta sin/cos minggu dalam setahun; hasil dibatasi 0-7.
+
+Pembagian waktu (tidak acak, tidak ada data uji dalam pelatihan):
+  - latih    : semua minggu sebelum periode validasi
+  - validasi : 52 minggu sebelum periode uji  -> dipakai untuk MEMILIH metode
+  - uji      : 52 minggu lengkap terakhir      -> hanya dilaporkan
+Metode terpilih lalu dilatih ulang dengan latih + validasi untuk prakiraan minggu ini.
+
+Keluaran: model/evaluasi.csv, model/evaluasi-rinci.csv, model/evaluasi-ulang.csv, model/prakiraan-terbaru.csv,
+model/hasil-evaluasi.md
 """
 from __future__ import annotations
 
 import csv
-import math
-from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import duckdb
 import numpy as np
 
 AKAR = Path(__file__).resolve().parent.parent
-DB = AKAR / "hargapekan.duckdb"
-BATAS_LATIH = date(2025, 12, 31)
-BATAS_VALIDASI = date(2026, 6, 30)
-HORIZON = (1, 2)
-LAMBDA = 1.0  # regularisasi ridge kecil agar koefisien stabil
-NAMA_FITUR = ["perubahan_1mg", "perubahan_2mg", "selisih_rata8", "menjelang_hari_besar", "hujan_14h_per100mm"]
+OUT = AKAR / "model"
+WIB = timezone(timedelta(hours=7))
+N_UJI, N_VAL = 52, 52
+METODE = ["persistensi", "klimatologi", "regresi"]
 
 
-@dataclass
-class Seri:
-    kode: str
-    nama: str
-    minggu: list[date]
-    harga: np.ndarray
-    besar: dict          # minggu -> bool menjelang hari besar
-    hujan: dict          # minggu -> mm hujan 14 hari sampai akhir minggu itu
-
-
-def muat_seri(con) -> list[Seri]:
-    akhir = con.execute("SELECT MAX(tanggal) FROM harga_harian").fetchone()[0]
-    # minggu lengkap: Jumat minggu itu sudah lewat atau sama dengan tanggal data terakhir
+def muat_mingguan() -> list[dict]:
+    con = duckdb.connect(str(AKAR / "melautpekan.duckdb"), read_only=True)
     rows = con.execute("""
-        SELECT v.kode_komoditas, k.nama, v.minggu_mulai, v.harga_rata
-        FROM v_harga_mingguan v JOIN komoditas k USING (kode_komoditas)
-        WHERE k.dipantau AND v.n_hari >= 2 AND v.minggu_mulai + INTERVAL 4 DAY <= ?
-        ORDER BY 1, 3""", [akhir]).fetchall()
-    besar = dict(con.execute("SELECT minggu_mulai, BOOL_OR(menjelang_hari_besar) FROM kalender GROUP BY 1").fetchall())
-    hujan = dict(con.execute("""
-        SELECT k.minggu_mulai,
-               (SELECT CASE WHEN COUNT(c.curah_hujan_mm) >= 10 THEN SUM(c.curah_hujan_mm) * 14.0 / COUNT(c.curah_hujan_mm) END
-                  FROM cuaca_harian c
-                 WHERE c.tanggal > k.minggu_mulai + INTERVAL 6 DAY - INTERVAL 14 DAY
-                   AND c.tanggal <= k.minggu_mulai + INTERVAL 6 DAY)
-        FROM (SELECT DISTINCT minggu_mulai FROM kalender) k""").fetchall())
-    seri = {}
-    for kode, nama, mg, h in rows:
-        s = seri.setdefault(kode, {"nama": nama, "m": [], "h": []})
-        s["m"].append(mg)
-        s["h"].append(h)
-    return [Seri(k, v["nama"], v["m"], np.array(v["h"], dtype=float), besar, hujan) for k, v in seri.items()]
-
-
-def fitur(s: Seri, t: int, h: int) -> list[float] | None:
-    """Fitur untuk minggu dasar indeks t dan horizon h. None bila riwayat belum cukup."""
-    if t < 8:
-        return None
-    p = s.harga
-    target = s.minggu[t] + timedelta(weeks=h)
-    hujan = s.hujan.get(s.minggu[t])
-    if hujan is None:
-        hujan = np.nanmedian([v for v in s.hujan.values() if v is not None])
-    return [math.log(p[t] / p[t - 1]), math.log(p[t - 1] / p[t - 2]),
-            math.log(p[t] / p[t - 7:t + 1].mean()),
-            1.0 if s.besar.get(target, False) else 0.0, hujan / 100.0]
-
-
-def contoh(s: Seri, h: int, target_sampai: date | None = None, target_dari: date | None = None):
-    X, y, idx = [], [], []
-    for t in range(len(s.minggu) - h):
-        tgt = s.minggu[t + h]
-        if tgt != s.minggu[t] + timedelta(weeks=h):
-            continue  # ada minggu bolong
-        if target_sampai and tgt > target_sampai:
-            continue
-        if target_dari and tgt < target_dari:
-            continue
-        f = fitur(s, t, h)
-        if f is None:
-            continue
-        X.append(f)
-        y.append(math.log(s.harga[t + h] / s.harga[t]))
-        idx.append(t)
-    return np.array(X), np.array(y), idx
-
-
-def latih_regresi(X: np.ndarray, y: np.ndarray):
-    mu, sd = X.mean(0), X.std(0)
-    sd[sd == 0] = 1
-    Z = np.hstack([np.ones((len(X), 1)), (X - mu) / sd])
-    A = Z.T @ Z + LAMBDA * np.diag([0] + [1] * X.shape[1])
-    beta = np.linalg.solve(A, Z.T @ y)
-    resid = y - Z @ beta
-    return {"beta": beta, "mu": mu, "sd": sd, "q10": float(np.quantile(resid, 0.10)), "q90": float(np.quantile(resid, 0.90))}
-
-
-def prediksi_regresi(m, f) -> float:
-    z = np.concatenate([[1.0], (np.array(f) - m["mu"]) / m["sd"]])
-    return float(z @ m["beta"])
-
-
-def nilai(s: Seri, h: int, m, dari: date, sampai: date | None):
-    """MAE (Rp) dan MAPE untuk model regresi m dan naif pada minggu target dalam rentang."""
-    _, _, idx = contoh(s, h, target_sampai=sampai, target_dari=dari)
-    act = np.array([s.harga[t + h] for t in idx])
-    naif = np.array([s.harga[t] for t in idx])
-    reg = np.array([s.harga[t] * math.exp(prediksi_regresi(m, fitur(s, t, h))) for t in idx])
-    out = {}
-    for nama, pred in (("naif", naif), ("regresi", reg)):
-        out[nama] = {"n": len(idx), "mae": float(np.mean(np.abs(act - pred))) if len(idx) else float("nan"),
-                     "mape": float(np.mean(np.abs(act - pred) / act)) if len(idx) else float("nan")}
-    return out
-
-
-def evaluasi_dan_prakiraan(simpan: bool = True) -> dict:
-    con = duckdb.connect(str(DB))
-    semua_seri = muat_seri(con)
-    dibuat = datetime.now()
-    evaluasi, prak, pilihan, eval_ulang, alih = [], [], {}, [], {}
-    for s in semua_seri:
-        for h in HORIZON:
-            # 1) latih s.d. 2025, pilih model di validasi Jan-Jun 2026
-            X, y, _ = contoh(s, h, target_sampai=BATAS_LATIH)
-            m1 = latih_regresi(X, y)
-            val = nilai(s, h, m1, BATAS_LATIH + timedelta(days=1), BATAS_VALIDASI)
-            pakai = "regresi" if val["regresi"]["mae"] < val["naif"]["mae"] else "naif"
-            # 2) latih ulang s.d. Juni 2026, uji Juli 2026 - terakhir
-            X, y, _ = contoh(s, h, target_sampai=BATAS_VALIDASI)
-            m2 = latih_regresi(X, y)
-            uji = nilai(s, h, m2, BATAS_VALIDASI + timedelta(days=1), None)
-            for periode, hasil in (("validasi", val), ("uji", uji)):
-                for nama_model, r in hasil.items():
-                    evaluasi.append({"kode_komoditas": s.kode, "bahan": s.nama, "horizon": h, "model": nama_model,
-                                     "periode": periode, "n_minggu": r["n"], "mae_rp": round(r["mae"], 1),
-                                     "mape": round(r["mape"], 4), "dipilih_validasi": nama_model == pakai})
-            pilihan[(s.kode, h)] = "naif" if alih.get(s.kode) else pakai
-            # 3) evaluasi ulang bergulir: tiap minggu uji, model dilatih hanya dengan data sebelum minggu itu
-            for t in range(len(s.minggu) - h):
-                tgt = s.minggu[t + h]
-                if tgt <= BATAS_VALIDASI or h != 1:
-                    continue
-                Xr, yr, _ = contoh(s, h, target_sampai=s.minggu[t])
-                mr = latih_regresi(Xr, yr)
-                f = fitur(s, t, h)
-                act = s.harga[t + h]
-                p_reg = s.harga[t] * math.exp(prediksi_regresi(mr, f))
-                p_pakai = p_reg if pakai == "regresi" else s.harga[t]
-                eval_ulang.append({"minggu_target": tgt, "kode_komoditas": s.kode, "bahan": s.nama,
-                                   "galat_regresi_persen": abs(act - p_reg) / act,
-                                   "aktual": round(act), "naif": round(s.harga[t]), "model_dipakai": pakai,
-                                   "prakiraan_model": round(p_pakai),
-                                   "galat_model_persen": abs(act - p_pakai) / act,
-                                   "galat_naif_persen": abs(act - s.harga[t]) / act})
-            # Aturan tindak lanjut: bila regresi kalah dari baseline pada dua minggu uji terakhir, beralih ke baseline
-            if h == 1:
-                jejak = [e for e in eval_ulang if e["kode_komoditas"] == s.kode][-2:]
-                if pakai == "regresi" and len(jejak) == 2 and all(e["galat_regresi_persen"] > e["galat_naif_persen"] for e in jejak):
-                    pilihan[(s.kode, 1)] = pilihan[(s.kode, 2)] = "naif"
-                    alih[s.kode] = True
-            pakai = pilihan[(s.kode, h)]
-            # 4) prakiraan produksi: latih dengan semua data sampai minggu dasar terakhir
-            t = len(s.minggu) - 1
-            X, y, _ = contoh(s, h)
-            mp = latih_regresi(X, y)
-            f = fitur(s, t, h)
-            base = s.harga[t]
-            for nama_model in ("naif", "regresi"):
-                if nama_model == "naif":
-                    est, lo, hi = base, base * math.exp(mp["q10"]), base * math.exp(mp["q90"])
-                else:
-                    r = prediksi_regresi(mp, f)
-                    est, lo, hi = base * math.exp(r), base * math.exp(r + mp["q10"]), base * math.exp(r + mp["q90"])
-                prak.append({"dibuat_pada": dibuat, "minggu_dasar": s.minggu[t], "minggu_target": s.minggu[t] + timedelta(weeks=h),
-                             "horizon": h, "kode_komoditas": s.kode, "model": nama_model,
-                             "harga_prakiraan": round(est, 1), "batas_bawah": round(lo, 1), "batas_atas": round(hi, 1),
-                             "dipakai": nama_model == pilihan[(s.kode, h)]})
-
-    if simpan:
-        con.execute("DELETE FROM evaluasi_model")
-        con.executemany("INSERT INTO evaluasi_model VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                        [[e["kode_komoditas"], e["horizon"], e["model"], e["periode"], e["n_minggu"], e["mae_rp"], e["mape"], e["dipilih_validasi"]] for e in evaluasi])
-        con.execute("DELETE FROM prakiraan")
-        con.executemany("INSERT INTO prakiraan VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        [[p["dibuat_pada"], p["minggu_dasar"], p["minggu_target"], p["horizon"], p["kode_komoditas"],
-                          p["model"], p["harga_prakiraan"], p["batas_bawah"], p["batas_atas"], p["dipakai"]] for p in prak])
-        tulis_csv(AKAR / "model" / "evaluasi.csv", evaluasi)
-        tulis_csv(AKAR / "model" / "prakiraan-terbaru.csv", prak)
-        tulis_csv(AKAR / "model" / "evaluasi-ulang.csv", ringkas_evaluasi_ulang(eval_ulang))
-        tulis_csv(AKAR / "model" / "evaluasi-ulang-rinci.csv",
-                  [{**e, "galat_model_persen": round(e["galat_model_persen"], 4), "galat_naif_persen": round(e["galat_naif_persen"], 4),
-                    "galat_regresi_persen": round(e["galat_regresi_persen"], 4)} for e in eval_ulang])
+        SELECT k.minggu_mulai, COUNT(*) FILTER (WHERE h.status = 'Laik') AS laik
+        FROM kondisi_harian h JOIN kalender k USING (tanggal)
+        GROUP BY 1 HAVING COUNT(*) = 7 ORDER BY 1""").fetchall()
     con.close()
-    return {"evaluasi": evaluasi, "prakiraan": prak, "pilihan": pilihan, "evaluasi_ulang": eval_ulang, "beralih": alih}
+    return [{"minggu": r[0], "laik": float(r[1])} for r in rows]
 
 
-def ringkas_evaluasi_ulang(rows):
-    """Satu baris per minggu: MAPE rata-rata 5 bahan untuk model dipakai vs baseline, horizon 1."""
-    per = {}
-    for r in rows:
-        per.setdefault(r["minggu_target"], []).append(r)
-    out, kalah_beruntun = [], 0
-    for mg in sorted(per):
-        g = per[mg]
-        m = float(np.mean([x["galat_model_persen"] for x in g]))
-        b = float(np.mean([x["galat_naif_persen"] for x in g]))
-        kalah_beruntun = kalah_beruntun + 1 if m > b else 0
-        catatan = ("model kalah dua minggu beruntun: bahan yang kalah dialihkan ke baseline" if kalah_beruntun >= 2
-                   else ("model kalah" if m > b else "model menang"))
-        out.append({"minggu_target": mg, "n_bahan": len(g), "mape_model": round(m, 4), "mape_baseline": round(b, 4), "catatan": catatan})
-    return out
+def isoweek(d: date) -> int:
+    return d.isocalendar()[1]
+
+
+def klimatologi(peta: dict, target: date, sebelum: date) -> float | None:
+    """Rata-rata minggu ISO yang sama (+-1) dari tahun-tahun sebelum `sebelum`."""
+    w = isoweek(target)
+    nilai = [v for d, v in peta.items() if d < sebelum and d.year < target.year
+             and min(abs(isoweek(d) - w), 52 - abs(isoweek(d) - w)) <= 1]
+    return float(np.mean(nilai)) if nilai else None
+
+
+def fitur(peta: dict, target: date) -> list[float] | None:
+    lag = [peta.get(target - timedelta(weeks=k)) for k in (2, 3, 4, 5)]
+    batas = target - timedelta(weeks=1)                  # data yang diketahui: sampai minggu lag 2
+    kl = klimatologi(peta, target, batas)
+    if any(v is None for v in lag) or kl is None:
+        return None
+    sudut = 2 * np.pi * isoweek(target) / 52.18
+    return [lag[0], lag[1], float(np.mean(lag)), kl, float(np.sin(sudut)), float(np.cos(sudut))]
+
+
+def latih_regresi(peta: dict, minggu_latih: list[date]):
+    X, y = [], []
+    for m in minggu_latih:
+        f = fitur(peta, m)
+        if f is not None:
+            X.append([1.0] + f)
+            y.append(peta[m])
+    X, y = np.array(X), np.array(y)
+    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    return beta, len(y)
+
+
+def prediksi(metode: str, peta: dict, target: date, beta=None) -> float | None:
+    if metode == "persistensi":
+        return peta.get(target - timedelta(weeks=2))
+    if metode == "klimatologi":
+        return klimatologi(peta, target, target - timedelta(weeks=1))
+    f = fitur(peta, target)
+    if f is None or beta is None:
+        return None
+    return float(np.clip(np.dot(beta, [1.0] + f), 0, 7))
+
+
+def nilai(pasangan: list[tuple[float, float]]) -> dict:
+    e = np.array([p - a for p, a in pasangan])
+    return {"mae": float(np.mean(np.abs(e))), "rmse": float(np.sqrt(np.mean(e ** 2))),
+            "tepat_pm1": float(np.mean(np.abs(e) <= 1)), "n": len(e)}
 
 
 def tulis_csv(path: Path, rows: list[dict]):
-    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
 
 
+def jalankan() -> dict:
+    data = muat_mingguan()
+    peta = {r["minggu"]: r["laik"] for r in data}
+    minggu = [r["minggu"] for r in data]
+    uji, val = minggu[-N_UJI:], minggu[-(N_UJI + N_VAL):-N_UJI]
+    latih = [m for m in minggu if m < val[0]]
+
+    # 1) Pilih metode pada validasi (model dilatih hanya dengan data latih)
+    beta_l, n_l = latih_regresi(peta, latih)
+    skor_val = {}
+    for mt in METODE:
+        ps = [(prediksi(mt, peta, m, beta_l), peta[m]) for m in val]
+        skor_val[mt] = nilai([p for p in ps if p[0] is not None])
+    terpilih = min(METODE, key=lambda mt: skor_val[mt]["mae"])
+
+    # 2) Laporkan pada uji (model dilatih dengan latih + validasi; data uji tidak dipakai)
+    beta_lv, n_lv = latih_regresi(peta, latih + val)
+    rinci, skor_uji = [], {}
+    for mt in METODE:
+        ps = []
+        for m in uji:
+            p = prediksi(mt, peta, m, beta_lv)
+            if p is not None:
+                ps.append((p, peta[m]))
+        skor_uji[mt] = nilai(ps)
+    for m in uji:
+        rinci.append({"minggu_mulai": m.isoformat(), "aktual_hari_laik": int(peta[m]),
+                      **{f"pred_{mt}": round(prediksi(mt, peta, m, beta_lv), 2) for mt in METODE}})
+
+    evaluasi = []
+    for bag, skor in (("validasi", skor_val), ("uji", skor_uji)):
+        for mt in METODE:
+            s = skor[mt]
+            evaluasi.append({"periode": bag, "metode": mt, "mae_hari": round(s["mae"], 3), "rmse_hari": round(s["rmse"], 3),
+                             "persen_tepat_pm1_hari": round(100 * s["tepat_pm1"], 1), "jumlah_minggu": s["n"],
+                             "terpilih": "ya" if mt == terpilih else ""})
+
+    # 3) Prakiraan minggu ini (Senin terakhir <= hari ini) dengan metode terpilih
+    hari_ini = datetime.now(WIB).date()
+    senin = hari_ini - timedelta(days=hari_ini.weekday())
+    beta_semua, _ = latih_regresi(peta, minggu)
+    prak = {mt: prediksi(mt, peta, senin, beta_semua) for mt in METODE}
+    if prak[terpilih] is None:          # minggu lag 2 belum lengkap: mundur ke metode yang bisa dihitung
+        cadangan = next(mt for mt in ("klimatologi", "persistensi") if prak[mt] is not None)
+    else:
+        cadangan = terpilih
+    prakiraan = [{"minggu_mulai": senin.isoformat(), "metode": cadangan,
+                  "hari_laik_diperkirakan": round(prak[cadangan], 2),
+                  **{f"pred_{mt}": "" if prak[mt] is None else round(prak[mt], 2) for mt in METODE},
+                  "data_sampai_minggu": minggu[-1].isoformat()}]
+
+    # 4) Evaluasi ulang: minggu lengkap terakhir, prediksi dibuat hanya dari data sebelum minggu itu
+    akhir = minggu[-1]
+    beta_ul, _ = latih_regresi(peta, [m for m in minggu if m < akhir - timedelta(weeks=1)])
+    ul = {"minggu_target": akhir.isoformat(), "aktual_hari_laik": int(peta[akhir]),
+          **{f"pred_{mt}": round(prediksi(mt, peta, akhir, beta_ul), 2) for mt in METODE},
+          "metode_terpilih": terpilih, "dievaluasi_pada": datetime.now(WIB).strftime("%Y-%m-%d %H:%M")}
+    f_ul = OUT / "evaluasi-ulang.csv"
+    lama = list(csv.DictReader(f_ul.open(encoding="utf-8"))) if f_ul.exists() else []
+    lama = [r for r in lama if r["minggu_target"] != ul["minggu_target"]] + [{k: str(v) for k, v in ul.items()}]
+    tulis_csv(f_ul, lama)
+
+    tulis_csv(OUT / "evaluasi.csv", evaluasi)
+    tulis_csv(OUT / "evaluasi-rinci.csv", rinci)
+    tulis_csv(OUT / "prakiraan-terbaru.csv", prakiraan)
+    tulis_md(evaluasi, terpilih, latih, val, uji, n_l, n_lv, beta_lv, prakiraan[0])
+    return {"terpilih": terpilih, "evaluasi": evaluasi, "prakiraan": prakiraan[0], "evaluasi_ulang": ul}
+
+
+def tulis_md(evaluasi, terpilih, latih, val, uji, n_l, n_lv, beta, prak):
+    def baris(bag):
+        return "\n".join(f"| {e['metode']}{' (terpilih)' if e['terpilih'] else ''} | {e['mae_hari']:.2f} | "
+                         f"{e['rmse_hari']:.2f} | {e['persen_tepat_pm1_hari']:.1f}% | {e['jumlah_minggu']} |"
+                         for e in evaluasi if e["periode"] == bag)
+    nama = ["konstanta", "lag2", "lag3", "rata-rata lag2-lag5", "klimatologi", "sin minggu", "cos minggu"]
+    koef = "\n".join(f"| {n} | {b:+.3f} |" for n, b in zip(nama, beta))
+    uji_t = {e["metode"]: e for e in evaluasi if e["periode"] == "uji"}
+    terbaik_baseline = min(("persistensi", "klimatologi"), key=lambda m: uji_t[m]["mae_hari"])
+    kalimat = (f"Pada data uji, regresi {'lebih' if uji_t['regresi']['mae_hari'] < uji_t[terbaik_baseline]['mae_hari'] else 'tidak lebih'} "
+               f"tepat daripada pembanding terbaik ({terbaik_baseline}): MAE {uji_t['regresi']['mae_hari']:.2f} vs "
+               f"{uji_t[terbaik_baseline]['mae_hari']:.2f} hari.")
+    teks = f"""# Hasil Evaluasi Model
+
+Dibuat otomatis oleh `model/latih.py` pada {datetime.now(WIB).strftime('%Y-%m-%d %H:%M')} WIB.
+
+**Target**: jumlah hari laik melaut (0-7) untuk perahu nelayan dalam satu minggu Senin-Minggu, di perairan depan
+Tambak Lorok, Kota Semarang. "Laik" berarti angin maksimum harian <= 15 knot dan gelombang maksimum harian <= 1,25 m
+(ambang risiko BMKG untuk perahu nelayan).
+
+**Waktu keputusan**: Senin pagi. Karena reanalisis tersedia dengan jeda sekitar 5 hari, data minggu lengkap terakhir
+yang diketahui adalah dua minggu sebelum minggu target (lag 2). Semua metode hanya memakai informasi tersebut.
+
+## Pembagian data (urut waktu, tidak acak)
+| Bagian | Rentang minggu (Senin) | Jumlah minggu | Kegunaan |
+|---|---|---|---|
+| Latih | {latih[0]} s.d. {latih[-1]} | {len(latih)} | Melatih regresi ({n_l} minggu dengan fitur lengkap) |
+| Validasi | {val[0]} s.d. {val[-1]} | {len(val)} | Memilih metode |
+| Uji | {uji[0]} s.d. {uji[-1]} | {len(uji)} | Hanya dilaporkan; tidak dipakai melatih atau memilih |
+
+## Validasi (dasar pemilihan metode)
+| Metode | MAE (hari) | RMSE (hari) | Tepat +-1 hari | Minggu |
+|---|---|---|---|---|
+{baris('validasi')}
+
+## Uji
+| Metode | MAE (hari) | RMSE (hari) | Tepat +-1 hari | Minggu |
+|---|---|---|---|---|
+{baris('uji')}
+
+{kalimat} Metode yang dipakai sistem adalah **{terpilih}** (dipilih pada validasi, bukan pada uji).
+
+## Koefisien regresi (dilatih dengan latih + validasi)
+| Fitur | Koefisien |
+|---|---|
+{koef}
+
+## Prakiraan minggu {prak['minggu_mulai']}
+Metode {prak['metode']}: **{prak['hari_laik_diperkirakan']:.1f} hari laik** dari 7 hari.
+Untuk jadwal harian minggu ini, sistem memakai prakiraan harian Open-Meteo (lihat `preskriptif/jadwal-melaut.md`).
+
+## Evaluasi ulang mingguan
+Setiap pembaruan, minggu lengkap terakhir diprediksi ulang hanya dengan data sebelum minggu tersebut dan dicatat di
+`model/evaluasi-ulang.csv`. Bila MAE regresi pada 8 catatan terakhir lebih buruk daripada pembanding terbaik,
+`preskriptif/jadwal.py` beralih ke pembanding tersebut.
+
+## Keterbatasan
+- Data gelombang ERA5-Ocean beresolusi sekitar 0,5 derajat; akurasi di wilayah pesisir terbatas.
+- Ambang BMKG adalah imbauan umum; kondisi perahu, muatan, dan pengalaman nelayan tetap menentukan.
+"""
+    (OUT / "hasil-evaluasi.md").write_text(teks, encoding="utf-8")
+
+
 if __name__ == "__main__":
-    r = evaluasi_dan_prakiraan()
-    print("Beralih ke baseline:", r["beralih"] or "tidak ada")
-    print(f"{'bahan':<22}{'h':>2} {'periode':<9}{'MAE naif':>10}{'MAE regresi':>12}  dipakai")
-    ev = r["evaluasi"]
-    for e in ev:
-        if e["model"] != "naif":
-            continue
-        reg = next(x for x in ev if x["kode_komoditas"] == e["kode_komoditas"] and x["horizon"] == e["horizon"] and x["periode"] == e["periode"] and x["model"] == "regresi")
-        print(f"{e['bahan']:<22}{e['horizon']:>2} {e['periode']:<9}{e['mae_rp']:>10.0f}{reg['mae_rp']:>12.0f}  {r['pilihan'][(e['kode_komoditas'], e['horizon'])]}")
+    r = jalankan()
+    print("Metode terpilih:", r["terpilih"])
+    for e in r["evaluasi"]:
+        print(e)
+    print(r["prakiraan"])

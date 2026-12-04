@@ -1,73 +1,54 @@
-"""Membangun database hargapekan.duckdb dari nol.
+"""Membangun database MelautPekan dari nol:
+hapus database lama -> buat tabel (skema/skema.sql) -> muat CSV ke staging -> cek mutu (sql/mutu.sql)
+-> bersihkan (etl/bersihkan.sql) -> cetak jumlah baris.
 
-Langkah: hapus database lama -> jalankan skema/skema.sql -> muat semua CSV di data/sumber/
-ke tabel staging -> jalankan sql/mutu.sql (sebelum dibersihkan) -> jalankan etl/bersihkan.sql
--> cetak jumlah baris tiap tabel.
-
-    python etl/muat.py
+Cara pakai:  python etl/muat.py
 """
 from __future__ import annotations
 
 import csv
-import os
 from pathlib import Path
 
 import duckdb
 
 AKAR = Path(__file__).resolve().parent.parent
-DB = AKAR / "hargapekan.duckdb"
+DB = AKAR / "melautpekan.duckdb"
 SUMBER = AKAR / "data" / "sumber"
-HASIL = AKAR / "sql" / "hasil"
-
-
-def simpan_csv(con, sql: str, path: Path):
-    rel = con.sql(sql)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(rel.columns)
-        w.writerows(rel.fetchall())
+MUAT = {"stg_laut": "laut_semarang.csv", "stg_cuaca": "cuaca_laut_semarang.csv",
+        "stg_prakiraan": "prakiraan_semarang.csv"}
+BERSIH = ["kalender", "laut_harian", "cuaca_harian", "kondisi_harian", "prakiraan_harian"]
 
 
 def bangun(cetak: bool = True) -> dict:
-    for p in (DB, Path(str(DB) + ".wal")):
-        if p.exists():
-            os.remove(p)
+    for p in (DB, DB.with_suffix(".duckdb.wal")):
+        p.unlink(missing_ok=True)
     con = duckdb.connect(str(DB))
-    con.execute((AKAR / "skema" / "skema.sql").read_text())
+    con.execute((AKAR / "skema" / "skema.sql").read_text(encoding="utf-8"))
+    for tabel, berkas in MUAT.items():
+        con.execute(f"INSERT INTO {tabel} SELECT * FROM read_csv('{SUMBER / berkas}', header=true, all_varchar=true)")
 
-    con.execute(f"INSERT INTO stg_harga SELECT * FROM read_csv('{SUMBER / 'harga_pihps_semarang.csv'}', all_varchar=true, header=true)")
-    con.execute(f"INSERT INTO stg_cuaca SELECT * FROM read_csv('{SUMBER / 'cuaca_semarang.csv'}', all_varchar=true, header=true)")
-    con.execute(f"INSERT INTO stg_libur SELECT * FROM read_csv('{SUMBER / 'kalender_libur.csv'}', all_varchar=true, header=true)")
-    con.execute(f"""INSERT INTO komoditas SELECT kode_komoditas, nama_pihps, nama, kategori, satuan,
-                    CAST(dipantau AS BOOLEAN), TRY_CAST(daya_simpan_hari AS INTEGER), NULLIF(cara_simpan, ''),
-                    NULLIF(sumber_daya_simpan, '')
-                    FROM read_csv('{SUMBER / 'komoditas.csv'}', all_varchar=true, header=true)""")
+    mutu = con.execute((AKAR / "sql" / "mutu.sql").read_text(encoding="utf-8")).fetchall()
+    (AKAR / "sql" / "hasil").mkdir(parents=True, exist_ok=True)
+    with (AKAR / "sql" / "hasil" / "mutu.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["no", "pemeriksaan", "jumlah"])
+        w.writerows(mutu)
 
-    sebelum = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("stg_harga", "stg_cuaca", "stg_libur", "komoditas")}
-
-    # Kalender dibutuhkan oleh mutu.sql, jadi bersihkan.sql dijalankan bertahap: kalender dulu.
-    tanpa_komentar = "\n".join(l.split("--")[0] for l in (AKAR / "etl" / "bersihkan.sql").read_text().splitlines())
-    perintah = [p.strip() for p in tanpa_komentar.split(";") if p.strip()]
-    con.execute(perintah[0])  # isi kalender
-    simpan_csv(con, (AKAR / "sql" / "mutu.sql").read_text(), HASIL / "mutu.csv")
-    for p in perintah[1:]:
-        con.execute(p)
-
-    sesudah = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("komoditas", "kalender", "cuaca_harian", "harga_harian")}
-    rentang = con.execute("SELECT MIN(tanggal), MAX(tanggal) FROM harga_harian").fetchone()
+    sebelum = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in MUAT}
+    con.execute((AKAR / "etl" / "bersihkan.sql").read_text(encoding="utf-8"))
+    sesudah = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in BERSIH}
+    rentang = con.execute("SELECT MIN(tanggal), MAX(tanggal) FROM kondisi_harian").fetchone()
     con.close()
-    hasil = {"sebelum": sebelum, "sesudah": sesudah, "harga_dari": str(rentang[0]), "harga_sampai": str(rentang[1])}
     if cetak:
         print("Sebelum dibersihkan (staging):")
-        for k, v in sebelum.items():
-            print(f"  {k:<14} {v:>7}")
+        for t, n in sebelum.items():
+            print(f"  {t:<18}{n:>8}")
         print("Sesudah dibersihkan:")
-        for k, v in sesudah.items():
-            print(f"  {k:<14} {v:>7}")
-        print(f"Harga harian: {rentang[0]} s.d. {rentang[1]}")
-        print(f"Hasil cek mutu: {HASIL / 'mutu.csv'}")
-    return hasil
+        for t, n in sesudah.items():
+            print(f"  {t:<18}{n:>8}")
+        print(f"Rentang kondisi harian: {rentang[0]} s.d. {rentang[1]}")
+    return {"sebelum": sebelum, "sesudah": sesudah, "awal": str(rentang[0]), "akhir": str(rentang[1]),
+            "mutu": {r[1]: r[2] for r in mutu}}
 
 
 if __name__ == "__main__":
