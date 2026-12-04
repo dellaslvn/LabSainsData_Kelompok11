@@ -37,7 +37,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/sumber/ log/ model/ preskriptif/ sql/hasil/ dasbor/data/ || true
+          for d in data/sumber log model preskriptif sql/hasil dasbor/data; do [ -e "$d" ] && git add "$d"; done
           git commit -m "Pembaruan data otomatis $(TZ=Asia/Jakarta date '+%Y-%m-%d %H:%M') WIB" || echo "tidak ada perubahan"
           git pull --rebase origin "${GITHUB_REF_NAME}" || true
           git push origin "HEAD:${GITHUB_REF_NAME}"
