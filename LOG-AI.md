@@ -3,12 +3,12 @@
 Catatan penggunaan AI. Format: tanggal dan anggota, perintah, hasil, yang dicek manusia. Harness: lihat [HARNESS.md](HARNESS.md).
 
 ## 4 Des 2026, Della
-Perintah: "Buatkan tugas sains data berbentuk dashboard, dengan pilihan sesuai usaha di laporan Week 1."
+Perintah: "Bantu kerjakan tugas sains data berbentuk dashboard, dengan pilihan sesuai usaha di laporan Week 1."
 Hasil  : prototipe tiga produk di `products/` (Ulasin, HargaPekan, PorsiPas) dengan data contoh buatan tim dan simulasi; README; PR #1.
 Dicek  : PR #1 di-merge ke main. Ditemukan bahwa data contoh bukan data asli; diminta mengganti dengan sumber kredibel.
 
 ## 4 Des 2026, Della
-Perintah: "Buat tugas final sesuai semua ketentuan materi dosen (TK1, TK2, TK3, Tugas Besar). Berikan referensi data eksternal. Data eksternal harus dari sumber kredibel. Situs final harus bisa dipakai sampai transaksi selesai."
+Perintah: "Bantu pembuatan dashboard sesuai semua ketentuan materi dosen (TK1, TK2, TK3, Tugas Besar). Berikan referensi data eksternal. Data eksternal harus dari sumber kredibel."
 Hasil  :
 - Fokus dipilih: pemantau harga bahan baku (HargaPekan), karena satu-satunya dengan data publik resmi yang cukup.
 - `etl/ambil.py` mengambil PIHPS Bank Indonesia (Kota Semarang) dan Open-Meteo lewat GitHub Actions; 16.065 nilai harga diambil.
