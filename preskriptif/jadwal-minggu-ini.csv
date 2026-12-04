@@ -1,0 +1,8 @@
+tanggal,hari,gelombang_maks_m,angin_maks_kn,hembusan_maks_kn,hujan_mm,status,saran,sudah_lewat
+2026-11-30,Senin,0.24,10.7,22.7,8.5,Laik,Melaut,ya
+2026-12-01,Selasa,0.12,5.9,17.5,6.8,Laik,Melaut,ya
+2026-12-02,Rabu,0.2,6.4,17.7,5.5,Laik,Melaut,ya
+2026-12-03,Kamis,0.14,6.2,15.6,0.9,Laik,Melaut,ya
+2026-12-04,Jumat,0.18,7.8,18.1,5.7,Laik,Melaut,
+2026-12-05,Sabtu,0.16,6.2,18.1,3.5,Laik,Melaut,
+2026-12-06,Minggu,0.1,6.7,15.6,2.7,Laik,Melaut,

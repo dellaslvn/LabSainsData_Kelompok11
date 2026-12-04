@@ -1,0 +1,4 @@
+aturan,minggu_uji,kelebihan_hari_trip,kekurangan_hari_trip,total_selisih_hari_trip,rata_selisih_per_minggu,kelebihan_rp_per_liter_trip
+A. Isi untuk 7 hari,52,13,0,13,0.25,88400
+B. Persistensi (hari laik dua minggu lalu),52,10,10,20,0.38,68000
+C. Model (persistensi),52,10,10,20,0.38,68000

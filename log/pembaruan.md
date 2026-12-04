@@ -1,0 +1,9 @@
+# Log Pembaruan Data
+
+Setiap baris ditulis otomatis oleh `etl/perbarui.py` (GitHub Actions, Senin 05.00 WIB) atau saat dijalankan manual.
+Batas mutu: tanggal ganda 0, tanggal tidak sah 0, nilai bukan angka 0, nilai di luar rentang wajar 0,
+nilai gelombang/angin kosong paling banyak 2%, hari hilang paling banyak 7.
+
+| waktu (WIB) | hari kondisi | data s.d. | ganda | kosong | MAE minggu terakhir (regresi / persistensi / klimatologi) | metode dipakai | jadwal minggu ini (laik/waspada/bahaya) | status |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-04 14:57 | 2524 | 2026-11-28 | 0 | 0 | 0.4 / 0.0 / 0.0 (minggu 2026-11-16) | persistensi | 7/0/0 | OK |

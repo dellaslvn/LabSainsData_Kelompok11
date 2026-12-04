@@ -1,0 +1,7 @@
+periode,metode,mae_hari,rmse_hari,persen_tepat_pm1_hari,jumlah_minggu,terpilih
+validasi,persistensi,0.231,0.877,92.3,52,ya
+validasi,klimatologi,0.244,0.587,96.2,52,
+validasi,regresi,0.323,0.602,96.2,52,
+uji,persistensi,0.385,1.144,88.5,52,ya
+uji,klimatologi,0.311,0.811,92.3,52,
+uji,regresi,0.385,0.83,94.2,52,

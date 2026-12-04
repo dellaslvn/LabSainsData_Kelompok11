@@ -1,0 +1,12 @@
+no,pemeriksaan,jumlah
+1,Baris laut (staging),2524
+2,Baris cuaca (staging),2524
+3,Tanggal laut ganda,0
+4,Tanggal cuaca ganda,0
+5,Tanggal tidak sah,0
+6,Gelombang kosong,0
+7,Angin kosong,0
+8,Nilai bukan angka,0
+9,Nilai di luar rentang wajar,0
+10,Hari hilang di rentang laut,0
+11,Tanggal laut tanpa pasangan cuaca,0
