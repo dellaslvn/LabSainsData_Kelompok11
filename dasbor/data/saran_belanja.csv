@@ -1,0 +1,6 @@
+minggu_dasar,kode_komoditas,harga_terakhir,perubahan_2mg,keputusan,minggu_stok,alasan
+2026-11-30,TAR,26400.0,0.0095,B,1.0,Perubahan harga telur ayam ras diperkirakan kecil (+1.0%); beli sesuai kebutuhan minggu ini.
+2026-11-30,BMS,31050.0,-0.0271,B,1.0,"Sinyal model untuk bawang merah -2.7% dalam 2 minggu, tetapi pada periode validasi mengikuti sinyal ini tidak menghemat biaya, jadi beli sesuai kebutuhan minggu ini."
+2026-11-30,BPS,36500.0,-0.0076,B,1.0,"Sinyal model untuk bawang putih -0.8% dalam 2 minggu, tetapi pada periode validasi mengikuti sinyal ini tidak menghemat biaya, jadi beli sesuai kebutuhan minggu ini."
+2026-11-30,CMK,57000.0,0.0825,B,1.0,"Sinyal model untuk cabai merah keriting +8.2% dalam 2 minggu, tetapi pada periode validasi mengikuti sinyal ini tidak menghemat biaya, jadi beli sesuai kebutuhan minggu ini. Bahan hanya tahan 7 hari sehingga tidak bisa distok; siapkan anggaran sampai batas atas prakiraan."
+2026-11-30,MGC,20480.0,-0.0141,B,1.0,Perubahan harga minyak goreng curah diperkirakan kecil (-1.4%); beli sesuai kebutuhan minggu ini.

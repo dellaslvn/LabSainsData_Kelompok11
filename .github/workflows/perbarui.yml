@@ -1,0 +1,43 @@
+name: perbarui-data
+
+on:
+  schedule:
+    - cron: "0 23 * * 0"     # Minggu 23.00 UTC = Senin 06.00 WIB
+  workflow_dispatch:          # tombol "Run workflow" di tab Actions
+  push:
+    branches: [main, tugas-final]
+    paths:
+      - "etl/**"
+      - "model/**"
+      - "preskriptif/**"
+      - "sql/**"
+      - "skema/**"
+      - ".github/workflows/perbarui.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: perbarui-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  perbarui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Ambil data, muat, cek mutu, evaluasi ulang, ekspor dasbor
+        run: python etl/perbarui.py
+      - name: Simpan hasil ke repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for d in data/sumber log model preskriptif sql/hasil dasbor/data; do [ -e "$d" ] && git add "$d"; done
+          git commit -m "Pembaruan data otomatis $(TZ=Asia/Jakarta date '+%Y-%m-%d %H:%M') WIB" || echo "tidak ada perubahan"
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}"
