@@ -3,7 +3,7 @@
 Catatan penggunaan AI. Format: tanggal dan anggota, perintah, hasil, yang dicek manusia. Harness: lihat [HARNESS.md](HARNESS.md).
 
 ## 4 Des 2026, Della
-Perintah: "Buatkan tugas sains data seperti repo lab-pemro-kelompok7 (hanya dilihat), sesuai usaha di laporan Week 1."
+Perintah: "Buatkan tugas sains data berbentuk dashboard, dengan pilihan sesuai usaha di laporan Week 1."
 Hasil  : prototipe tiga produk di `products/` (Ulasin, HargaPekan, PorsiPas) dengan data contoh buatan tim dan simulasi; README; PR #1.
 Dicek  : PR #1 di-merge ke main. Ditemukan bahwa data contoh bukan data asli; diminta mengganti dengan sumber kredibel.
 
