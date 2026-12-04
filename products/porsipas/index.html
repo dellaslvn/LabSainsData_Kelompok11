@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PorsiPas: Masak Secukupnya, Sisa Makin Sedikit</title>
+  <meta name="description" content="PorsiPas membantu warung makan dan katering sekitar kampus menentukan jumlah porsi per menu untuk besok berdasarkan catatan penjualan, hari, libur kuliah, dan cuaca.">
+  <link rel="stylesheet" href="../_shared/base.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="nav"><div class="container">
+    <a class="brand" href="./"><span class="logo-mark">P</span>PorsiPas</a>
+    <div class="nav-links"><a href="#cara">Cara kerja</a><a href="#analitik">Analitik</a><a href="#harga">Harga</a><a href="#faq">FAQ</a></div>
+    <a class="btn sm" href="app.html">Coba gratis</a>
+  </div></nav>
+
+  <header class="hero"><div class="container hero-grid">
+    <div>
+      <span class="eyebrow">Untuk warung makan dan katering sekitar kampus</span>
+      <h1>Besok masak berapa porsi?</h1>
+      <p class="lead">Catat porsi yang dibuat dan terjual setiap tutup warung, cukup satu menit. PorsiPas mempelajari pola hari, libur kuliah, libur nasional, dan hujan, lalu menyarankan jumlah porsi per menu agar sisa makanan tetap di bawah 10% tanpa banyak pembeli yang kehabisan.</p>
+      <div class="hero-actions">
+        <a class="btn" href="app.html">Mulai mencatat</a>
+        <a class="btn ghost" href="app.html?contoh=1">Lihat dengan data simulasi</a>
+      </div>
+      <p class="small muted" style="margin-top:14px">Versi uji coba. Kami sedang mencari warung mitra untuk uji coba bersama.</p>
+    </div>
+    <div class="receipt" aria-hidden="true">
+      <div class="small muted">Contoh tampilan daftar masak</div>
+      <div class="ln"><b>Senin</b><span>masa kuliah</span></div><hr>
+      <div class="ln"><span>Nasi ayam geprek</span><b>82 porsi</b></div>
+      <div class="ln"><span>Nasi telur balado</span><b>58 porsi</b></div>
+      <div class="ln"><span>Nasi sayur lodeh</span><b>41 porsi</b></div><hr>
+      <div class="ln small"><span>Target sisa</span><span>&lt; 10%</span></div>
+    </div>
+  </div></header>
+
+  <section class="section alt" id="cara"><div class="container">
+    <div class="section-head"><span class="eyebrow">Cara kerja</span><h2>Dari catatan malam ke daftar masak pagi</h2></div>
+    <div class="steps">
+      <div class="step"><h3>Catat</h3><p class="muted">Setiap tutup, isi porsi dibuat dan terjual per menu, serta cuaca siang.</p></div>
+      <div class="step"><h3>Atur menu</h3><p class="muted">Isi harga jual, modal per porsi, dan kapasitas dapur.</p></div>
+      <div class="step"><h3>Lihat pola</h3><p class="muted">Setelah 4 minggu, model mulai memperkirakan penjualan dan diuji pada data terbaru.</p></div>
+      <div class="step"><h3>Masak</h3><p class="muted">Salin daftar masak untuk besok: tambah, pertahankan, atau kurangi porsi.</p></div>
+    </div>
+  </div></section>
+
+  <section class="section" id="analitik"><div class="container">
+    <div class="section-head"><span class="eyebrow">Empat jenis analitik</span><h2>Bukan sekadar buku catatan</h2></div>
+    <div class="grid grid-4">
+      <div class="card"><h3>Deskriptif</h3><p class="muted">Rekap porsi dibuat, terjual, sisa, dan modal yang terbuang per menu.</p></div>
+      <div class="card"><h3>Diagnostik</h3><p class="muted">Hari dengan sisa terbanyak, dampak libur kuliah dan libur nasional, serta pengaruh hujan.</p></div>
+      <div class="card"><h3>Prediktif</h3><p class="muted">Regresi per menu memperkirakan porsi terjual untuk 6 hari buka ke depan, dibandingkan dengan cara sederhana.</p></div>
+      <div class="card"><h3>Preskriptif</h3><p class="muted">Model newsvendor menyarankan jumlah porsi yang menyeimbangkan sisa, kehabisan, dan untung per porsi.</p></div>
+    </div>
+  </div></section>
+
+  <section class="section alt" id="harga"><div class="container">
+    <div class="section-head"><span class="eyebrow">Harga usulan</span><h2>Mulai gratis untuk tiga menu</h2></div>
+    <div class="grid grid-3" id="plans"></div>
+  </div></section>
+
+  <section class="section" id="faq"><div class="container faq" style="max-width:820px">
+    <h2>Pertanyaan umum</h2>
+    <details><summary>Berapa lama sampai saran porsi muncul?</summary><p>Minimal 28 hari buka per menu. Makin lama dicatat, makin baik model mengenali pola libur dan cuaca.</p></details>
+    <details><summary>Bagaimana bila menu sering habis?</summary><p>Pada hari habis, permintaan sebenarnya tidak tercatat penuh. PorsiPas memberi tanda bila hari habis lebih dari 20% agar Anda tahu perkiraan cenderung terlalu rendah.</p></details>
+    <details><summary>Apakah data pembeli dicatat?</summary><p>Tidak. Yang dicatat hanya jumlah porsi per menu per hari.</p></details>
+    <details><summary>Libur kuliah dari mana?</summary><p>Anda bisa mengisi rentang libur kuliah sendiri di menu Data, sesuai kalender akademik kampus terdekat.</p></details>
+  </div></section>
+
+  <footer class="footer"><div class="container">
+    <span>PorsiPas · Kelompok 11 Lab Sains Data · Bisnis Digital Undip</span>
+    <span><a href="../../">Semua produk</a> · <a href="#" data-wa="Halo tim PorsiPas, warung saya tertarik ikut uji coba.">Daftar jadi mitra uji coba</a></span>
+  </div></footer>
+
+  <script src="config.js"></script>
+  <script src="../_shared/kit.js"></script>
+  <script src="../_shared/plans.js"></script>
+</body>
+</html>
