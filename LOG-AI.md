@@ -26,7 +26,6 @@ Perlu dicek anggota lain: tafsiran G1–G3, angka di memo terhadap dasbor, dan t
 ## 4 Des 2026, Della
 Perintah: "Ubah semua, jangan pakai ide HargaPekan; beri saran lain dulu." Lalu: "Ubah semua susunan dan isi GitHub menjadi dashboard untuk MelautPekan."
 Hasil  :
-- AI mengusulkan beberapa ide pengganti; kelompok memilih MelautPekan (jadwal melaut nelayan perahu kecil di Kota Semarang).
 - Seluruh isi HargaPekan dihapus dari cabang `melautpekan` (tetap ada di riwayat git, commit `7703a99`).
 - Pipeline baru: `etl/ambil.py` (Open-Meteo Marine ERA5-Ocean, Historical Weather ERA5, Forecast), skema DuckDB, pembersihan, cek mutu, D1–D5, G1–G3, model hari laik mingguan (persistensi, klimatologi, regresi; dipilih pada validasi), jadwal melaut dan uji aturan solar, pembaruan Senin 05.00 WIB, dasbor enam menu dengan alur langganan, memo/laporan/slide PDF.
 - Ambang keputusan dari BMKG (perahu nelayan: angin > 15 knot, gelombang > 1,25 m); harga solar subsidi Rp6.800/liter dicek pada berita 1 Des 2026.
