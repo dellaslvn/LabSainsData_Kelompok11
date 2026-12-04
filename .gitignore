@@ -1,0 +1,12 @@
+# Kunci dan rahasia
+.env
+.env.*
+# Data mentah dari sumber (bisa diambil ulang dengan etl/ambil.py)
+data/mentah/
+# Database hasil bangun ulang
+*.duckdb
+*.duckdb.wal
+__pycache__/
+.venv/
+node_modules/
+.DS_Store
