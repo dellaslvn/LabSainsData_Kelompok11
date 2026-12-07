@@ -1,6 +1,6 @@
 # Hasil Evaluasi Model
 
-Dibuat otomatis oleh `model/latih.py` pada 2026-12-04 15:22 WIB.
+Dibuat otomatis oleh `model/latih.py` pada 2026-12-07 10:03 WIB.
 
 **Target**: jumlah hari laik melaut (0-7) untuk perahu nelayan dalam satu minggu Senin-Minggu, di perairan depan
 Tambak Lorok, Kota Semarang. "Laik" berarti angin maksimum harian <= 15 knot dan gelombang maksimum harian <= 1,25 m
@@ -12,9 +12,9 @@ yang diketahui adalah dua minggu sebelum minggu target (lag 2). Semua metode han
 ## Pembagian data (urut waktu, tidak acak)
 | Bagian | Rentang minggu (Senin) | Jumlah minggu | Kegunaan |
 |---|---|---|---|
-| Latih | 2020-01-06 s.d. 2024-11-18 | 255 | Melatih regresi (203 minggu dengan fitur lengkap) |
-| Validasi | 2024-11-25 s.d. 2025-11-17 | 52 | Memilih metode |
-| Uji | 2025-11-24 s.d. 2026-11-16 | 52 | Hanya dilaporkan; tidak dipakai melatih atau memilih |
+| Latih | 2020-01-06 s.d. 2024-11-25 | 256 | Melatih regresi (204 minggu dengan fitur lengkap) |
+| Validasi | 2024-12-02 s.d. 2025-11-24 | 52 | Memilih metode |
+| Uji | 2025-12-01 s.d. 2026-11-23 | 52 | Hanya dilaporkan; tidak dipakai melatih atau memilih |
 
 ## Validasi (dasar pemilihan metode)
 | Metode | MAE (hari) | RMSE (hari) | Tepat +-1 hari | Minggu |
@@ -28,22 +28,22 @@ yang diketahui adalah dua minggu sebelum minggu target (lag 2). Semua metode han
 |---|---|---|---|---|
 | persistensi (terpilih) | 0.39 | 1.14 | 88.5% | 52 |
 | klimatologi | 0.31 | 0.81 | 92.3% | 52 |
-| regresi | 0.39 | 0.83 | 94.2% | 52 |
+| regresi | 0.38 | 0.83 | 94.2% | 52 |
 
-Pada data uji, regresi tidak lebih tepat daripada pembanding terbaik (klimatologi): MAE 0.39 vs 0.31 hari. Metode yang dipakai sistem adalah **persistensi** (dipilih pada validasi, bukan pada uji).
+Pada data uji, regresi tidak lebih tepat daripada pembanding terbaik (klimatologi): MAE 0.38 vs 0.31 hari. Metode yang dipakai sistem adalah **persistensi** (dipilih pada validasi, bukan pada uji).
 
 ## Koefisien regresi (dilatih dengan latih + validasi)
 | Fitur | Koefisien |
 |---|---|
-| konstanta | +10.833 |
+| konstanta | +10.781 |
 | lag2 | +0.003 |
 | lag3 | +0.065 |
-| rata-rata lag2-lag5 | -0.335 |
-| klimatologi | -0.320 |
-| sin minggu | -0.291 |
-| cos minggu | -0.374 |
+| rata-rata lag2-lag5 | -0.334 |
+| klimatologi | -0.314 |
+| sin minggu | -0.292 |
+| cos minggu | -0.369 |
 
-## Prakiraan minggu 2026-11-30
+## Prakiraan minggu 2026-12-07
 Metode persistensi: **7.0 hari laik** dari 7 hari.
 Untuk jadwal harian minggu ini, sistem memakai prakiraan harian Open-Meteo (lihat `preskriptif/jadwal-melaut.md`).
 

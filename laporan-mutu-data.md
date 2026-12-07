@@ -1,13 +1,13 @@
 # Laporan Mutu Data
 
-Dibuat otomatis oleh `etl/perbarui.py` pada 2026-12-04 15:22 WIB dari `sql/mutu.sql`
-(hasil lengkap: `sql/hasil/mutu.csv`). Rentang data kondisi harian: 2020-01-01 s.d. 2026-11-28.
+Dibuat otomatis oleh `etl/perbarui.py` pada 2026-12-07 10:03 WIB dari `sql/mutu.sql`
+(hasil lengkap: `sql/hasil/mutu.csv`). Rentang data kondisi harian: 2020-01-01 s.d. 2026-12-01.
 
 ## Pemeriksaan pada staging
 | No | Pemeriksaan | Jumlah |
 |---|---|---|
-| 1 | Baris laut (staging) | 2.524 |
-| 2 | Baris cuaca (staging) | 2.524 |
+| 1 | Baris laut (staging) | 2.527 |
+| 2 | Baris cuaca (staging) | 2.527 |
 | 3 | Tanggal laut ganda | 0 |
 | 4 | Tanggal cuaca ganda | 0 |
 | 5 | Tanggal tidak sah | 0 |
@@ -21,12 +21,12 @@ Dibuat otomatis oleh `etl/perbarui.py` pada 2026-12-04 15:22 WIB dari `sql/mutu.
 ## Sebelum dan sesudah dibersihkan
 | Tabel | Baris |
 |---|---|
-| stg_laut | 2524 |
-| stg_cuaca | 2524 |
+| stg_laut | 2527 |
+| stg_cuaca | 2527 |
 | stg_prakiraan | 14 |
-| laut_harian | 2524 |
-| cuaca_harian | 2524 |
-| kondisi_harian | 2524 |
+| laut_harian | 2527 |
+| cuaca_harian | 2527 |
+| kondisi_harian | 2527 |
 | prakiraan_harian | 14 |
 
 ## Aturan pembersihan (`etl/bersihkan.sql`)
