@@ -10,3 +10,4 @@ nilai gelombang/angin kosong paling banyak 2%, hari hilang paling banyak 7.
 | 2026-12-04 15:08 | 2524 | 2026-11-28 | 0 | 0 | 0.4 / 0.0 / 0.0 (minggu 2026-11-16) | persistensi | 7/0/0 | OK |
 | 2026-12-04 15:18 | 2524 | 2026-11-28 | 0 | 0 | 0.4 / 0.0 / 0.0 (minggu 2026-11-16) | persistensi | 7/0/0 | OK |
 | 2026-12-07 09:58 | 2527 | 2026-12-01 | 0 | 0 | 0.4 / 0.0 / 0.1 (minggu 2026-11-23) | persistensi | 7/0/0 | OK |
+| 2026-12-14 16:49 | 2534 | 2026-12-08 | 0 | 0 | 0.4 / 0.0 / 0.3 (minggu 2026-11-30) | persistensi | 7/0/0 | OK |
