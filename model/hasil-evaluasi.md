@@ -1,6 +1,6 @@
 # Hasil Evaluasi Model
 
-Dibuat otomatis oleh `model/latih.py` pada 2026-12-14 16:50 WIB.
+Dibuat otomatis oleh `model/latih.py` pada 2026-12-21 07:54 WIB.
 
 **Target**: jumlah hari laik melaut (0-7) untuk perahu nelayan dalam satu minggu Senin-Minggu, di perairan depan
 Tambak Lorok, Kota Semarang. "Laik" berarti angin maksimum harian <= 15 knot dan gelombang maksimum harian <= 1,25 m
@@ -12,9 +12,9 @@ yang diketahui adalah dua minggu sebelum minggu target (lag 2). Semua metode han
 ## Pembagian data (urut waktu, tidak acak)
 | Bagian | Rentang minggu (Senin) | Jumlah minggu | Kegunaan |
 |---|---|---|---|
-| Latih | 2020-01-06 s.d. 2024-12-02 | 257 | Melatih regresi (205 minggu dengan fitur lengkap) |
-| Validasi | 2024-12-09 s.d. 2025-12-01 | 52 | Memilih metode |
-| Uji | 2025-12-08 s.d. 2026-11-30 | 52 | Hanya dilaporkan; tidak dipakai melatih atau memilih |
+| Latih | 2020-01-06 s.d. 2024-12-09 | 258 | Melatih regresi (206 minggu dengan fitur lengkap) |
+| Validasi | 2024-12-16 s.d. 2025-12-08 | 52 | Memilih metode |
+| Uji | 2025-12-15 s.d. 2026-12-07 | 52 | Hanya dilaporkan; tidak dipakai melatih atau memilih |
 
 ## Validasi (dasar pemilihan metode)
 | Metode | MAE (hari) | RMSE (hari) | Tepat +-1 hari | Minggu |
@@ -35,15 +35,15 @@ Pada data uji, regresi tidak lebih tepat daripada pembanding terbaik (klimatolog
 ## Koefisien regresi (dilatih dengan latih + validasi)
 | Fitur | Koefisien |
 |---|---|
-| konstanta | +10.763 |
+| konstanta | +10.757 |
 | lag2 | +0.004 |
 | lag3 | +0.065 |
-| rata-rata lag2-lag5 | -0.332 |
-| klimatologi | -0.313 |
-| sin minggu | -0.292 |
-| cos minggu | -0.365 |
+| rata-rata lag2-lag5 | -0.330 |
+| klimatologi | -0.314 |
+| sin minggu | -0.293 |
+| cos minggu | -0.362 |
 
-## Prakiraan minggu 2026-12-14
+## Prakiraan minggu 2026-12-21
 Metode persistensi: **7.0 hari laik** dari 7 hari.
 Untuk jadwal harian minggu ini, sistem memakai prakiraan harian Open-Meteo (lihat `preskriptif/jadwal-melaut.md`).
 
